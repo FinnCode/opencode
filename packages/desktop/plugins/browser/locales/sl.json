@@ -67,5 +67,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Kopiraj povezavo",
   "history.clear": "Počisti zgodovino",
-  "extensions.compat.feature.management": "Upravljanje drugih razširitev"
+  "extensions.compat.feature.management": "Upravljanje drugih razširitev",
+  "settings.allowInherited.title": "Dovoli upravljanje, ko ima mesto občutljiva dovoljenja",
+  "settings.allowInherited.description": "Vklopljeno: agent lahko še vedno upravlja stran, katere mesto že ima dostop do lokacije, odložišča ali obvestil. Izklopljeno: upravljanje je blokirano na mestih s temi dovoljenji."
 }

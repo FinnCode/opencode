@@ -452,6 +452,19 @@ fn trigger_line<S: TimelineHost>(
     press: Press,
     action: Option<El>,
 ) -> (El, bool) {
+    let mut t = t;
+    // Model-authored intent (`metadata.summary`, with optional `[kind]` prefix) replaces the
+    // default path/command/url subtitle on rows that already carry one, and on generic rows.
+    // Rows built from a file card (title only, no subtitle) stay as they are, since one call
+    // can back several file rows.
+    if (t.subtitle.is_some() || t.link.is_some() || t.code || t.console_command || t.generic)
+        && let Some(words) = trigger_inner::intent_subtitle(c)
+    {
+        t.subtitle = Some(words);
+        t.intent = true;
+        t.link = None;
+        t.code = false;
+    }
     let title_el = if d.busy() {
         crate::working::shimmer(s, p, &t.title, UI).key("title")
     } else {

@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Kopēt saiti",
   "history.clear": "Notīrīt vēsturi",
-  "extensions.compat.feature.management": "Citu paplašinājumu pārvaldība"
+  "extensions.compat.feature.management": "Citu paplašinājumu pārvaldība",
+  "settings.allowInherited.title": "Atļaut vadību, ja vietnei ir jutīgas atļaujas",
+  "settings.allowInherited.description": "Ieslēgts: aģents joprojām var vadīt lapu, kuras vietnei jau ir piekļuve atrašanās vietai, starplikei vai paziņojumiem. Izslēgts: vadība tiek bloķēta vietnēs ar šīm atļaujām."
 }

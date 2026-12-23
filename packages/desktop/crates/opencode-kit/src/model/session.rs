@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::{InternedDir, ModelRef, OptInternedStr, OptParentId, OptTimestamp, SharedStr};
+use super::{InternedDir, ModelRef, OptInternedStr, OptParentId, OptTimestamp, SharedStr, UsageTotals};
 
 /// How a session's latest run ended (`outcome`: `"succeeded"`, `"failed"`, `"interrupted"`).
 /// Rare non-standard values spill losslessly to [`SessionRare::custom_outcome`].
@@ -106,6 +106,9 @@ pub struct SessionInfo {
     pub updated: i64,
     pub model: Option<Arc<ModelRef>>,
     pub cost: f64,
+    /// The session's cumulative token totals: prompt-side input (with cache) and completion-side
+    /// output (with reasoning), as the server reports them.
+    pub usage: UsageTotals,
     /// The session's agent and when it was created (`time.created`).
     pub agent: OptInternedStr,
     pub created: i64,
@@ -134,6 +137,7 @@ impl Clone for SessionInfo {
             updated: self.updated,
             model: self.model.clone(),
             cost: self.cost,
+            usage: self.usage,
             idle: self.idle,
             viewed: self.viewed,
             busy: self.busy,
@@ -146,24 +150,25 @@ impl Clone for SessionInfo {
     }
 }
 
-// 64-bit inline layout: 120 B align-8 fields (32 B inline-SSO `id` + 16 B `title` + 9 * 8 B)
-// + 20 B align-1 pack (`3 * 6 B` OptTimestamp + `outcome` + `browser`) = 140 B -> 144 B inline
+// 64-bit inline layout: 136 B align-8 fields (32 B inline-SSO `id` + 16 B `title` +
+// 8 B `usage` + 10 * 8 B)
+// + 20 B align-1 pack (`3 * 6 B` OptTimestamp + `outcome` + `browser`) = 156 B -> 160 B inline
 // with 0 B heap for `<= 30 B` session IDs (vs 136 B inline + 48–64 B heap `Arc<str>` previously;
-// 6 B `OptTimestamp` avoids growing inline size to 152 B).
+// 6 B `OptTimestamp` avoids growing inline size to 168 B).
 // `SessionRare` is heap-allocated only on sessions with `revert`, `custom_outcome`, `workspace_id`, or `fork_source`
 // (+8 B per forked session via interned `OptParentId`; 0 B on ordinary and archived sessions).
 #[cfg(target_pointer_width = "64")]
 const _: () = {
     assert!(size_of::<SessionRare>() == 56);
     assert!(size_of::<SessionCold>() == 16);
-    assert!(size_of::<SessionInfo>() == 144);
+    assert!(size_of::<SessionInfo>() == 160);
 };
 
 #[cfg(target_pointer_width = "32")]
 const _: () = {
     assert!(size_of::<SessionRare>() == 28);
     assert!(size_of::<SessionCold>() == 12);
-    assert!(size_of::<SessionInfo>() <= 112);
+    assert!(size_of::<SessionInfo>() <= 128);
 };
 
 /// Whether a desktop holds a session's browser: the server writes a grant into the session's

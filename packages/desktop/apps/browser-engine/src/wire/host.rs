@@ -371,6 +371,9 @@ define_type_tagged_enum! {
         /// Syncs Chromium's `Default` `HostContentSettingsMap` to match Rune's persisted
         /// `rune.sitePermissions` (`Default` `"Always allow"` / `"Never allow"` decisions).
         "sync_site_permissions" => SyncSitePermissions { entries: Vec<SitePermissionEntry> },
+        /// `Settings > Browser > Control pages that have site permissions`: whether a controlled
+        /// page may inherit the profile's grants instead of being refused.
+        "set_allow_inherited_permissions" => SetAllowInheritedPermissions { allow: bool },
         /// The app's answer to an HTTP 401 auth challenge (`EngineMsg::AuthRequest`); `None` cancels.
         "answer_auth" => AnswerAuth { tab_id: u64, id: u64, username: Option<String>, password: Option<String> },
         /// The app's answer to a human download Save dialog (`EngineMsg::DownloadSaveRequest`); `None` cancels.

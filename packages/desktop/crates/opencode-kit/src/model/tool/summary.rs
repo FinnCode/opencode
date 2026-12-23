@@ -244,13 +244,24 @@ impl PartialEq for SummaryBits {
     fn eq(&self, other: &Self) -> bool { (self.0 & !BIT_WIRE_RAN) == (other.0 & !BIT_WIRE_RAN) }
 }
 
-/// Complete collapsed/projection summary for a [`super::ToolPayload`] (`112 B` on 64-bit).
+/// Model-authored presentation hints from tool `metadata` (`summary` / `kind` / `group` /
+/// `gkind`): the first two label a tool row's intent, the last two name a folded group.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ToolPresentation {
+    pub summary: Option<Box<str>>,
+    pub kind: Option<Box<str>>,
+    pub group: Option<Box<str>>,
+    pub gkind: Option<Box<str>>,
+}
+
+/// Complete collapsed/projection summary for a [`super::ToolPayload`] (`120 B` on 64-bit).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ToolSummary {
     pub input: InputScanResult,
     pub metadata_hash: u64,
     ran_raw: i64,
     meta: MetaDetail,
+    presentation: Option<Box<ToolPresentation>>,
     pub shell_message: bool,
     pub timeout: bool,
     pub interrupted: bool,
@@ -305,6 +316,9 @@ impl ToolSummary {
 
     /// Derived single-line tool title from `(name, self.input)`.
     pub fn title(&self, name: &str) -> String { tool_title_from_scan(name, &self.input) }
+    /// Model-authored presentation hints (`metadata.summary`/`kind`/`group`/`gkind`), when any.
+    #[inline]
+    pub fn presentation(&self) -> Option<&ToolPresentation> { self.presentation.as_deref() }
     pub fn ran(&self) -> Option<i64> { (self.bits.0 & BIT_HAS_RAN != 0).then_some(self.ran_raw) }
     pub(crate) fn has_wire_ran(&self) -> bool { self.bits.0 & BIT_WIRE_RAN != 0 }
     pub fn from_execute(&self) -> bool { self.bits.0 & BIT_FROM_EXECUTE != 0 }
@@ -448,10 +462,10 @@ impl ToolSummary {
 #[cfg(target_pointer_width = "64")]
 const _: () = {
     assert!(std::mem::size_of::<MetaDetail>() == 32);
-    assert!(std::mem::size_of::<ToolSummary>() <= 112);
+    assert!(std::mem::size_of::<ToolSummary>() <= 120);
     assert!(std::mem::size_of::<ToolFileSummary>() == 48);
     assert!(std::mem::size_of::<ToolDiagnosticSummary>() == 48);
     assert!(std::mem::size_of::<ExecuteFilesMeta>() <= 56);
     assert!(std::mem::size_of::<MetaFields>() <= 304);
-    assert!(std::mem::size_of::<MetaSummaryBuilder>() <= 336);
+    assert!(std::mem::size_of::<MetaSummaryBuilder>() <= 352);
 };

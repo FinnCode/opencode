@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Нусхабардории пайванд",
   "history.clear": "Тоза кардани таърих",
-  "extensions.compat.feature.management": "Идоракунии васеъкуниҳои дигар"
+  "extensions.compat.feature.management": "Идоракунии васеъкуниҳои дигар",
+  "settings.allowInherited.title": "Иҷозат додан ба идоракунӣ, вақте ки сайт иҷозатҳои ҳассос дорад",
+  "settings.allowInherited.description": "Фаъол: агент метавонад саҳифаеро идора кунад, ки сайташ аллакай дастрасӣ ба ҷойгиршавӣ, ҳофиза ё огоҳиномаҳо дорад. Хомӯш: идоракунӣ дар сайтҳое, ки ин иҷозатҳоро гирифтаанд, манъ аст."
 }

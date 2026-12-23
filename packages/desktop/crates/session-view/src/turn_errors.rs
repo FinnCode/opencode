@@ -700,7 +700,10 @@ fn switched_divider_inner(
         NoticeKind::Model { model, previous } => Some((model.as_ref(), previous.as_deref())),
         _ => None,
     });
-    let lead = agent.map(|a| opencode_i18n::t!("ui.timeline.notice.agentSwitched", agent = capitalize(a)));
+    let lead = agent.map(|a| {
+        let label = opencode_i18n::lookup(&format!("rune.agent.{a}")).map_or_else(|| capitalize(a), str::to_owned);
+        opencode_i18n::t!("ui.timeline.notice.agentSwitched", agent = label)
+    });
     let dot = |key: &'static str| rune::el().key(key).size(2.25, 2.25).radius(2.0).fill(p.faint);
     let faint = |key: &'static str, words: String| text(words).key(key).font(UI).color(p.faint).truncate_fade().shrink().min_w(0.0);
     let Some((model, own_previous)) = model else {

@@ -162,6 +162,9 @@ pub(in crate::tools) struct CommandFold {
     dy: f32,
     motion: rune::Anim,
     display: Display,
+    /// Width (plus gap) reserved by a model-authored intent subtitle between the Shell title
+    /// and the command slot, so the folded command still starts at the slot.
+    intent_w: f32,
 }
 
 impl CommandFold {
@@ -174,7 +177,7 @@ impl CommandFold {
             let top = (28.0 - TOOL_CODE.line_px()) * 0.5 + crate::style::baseline_shift(crate::style::UI, TOOL_CODE);
             top - (28.0 + GAP + crate::scroller::border_width(RING) + PAD_Y)
         };
-        Self { dy, motion, display }
+        Self { dy, motion, display, intent_w: 0.0 }
     }
 
     #[inline(never)]
@@ -185,7 +188,7 @@ impl CommandFold {
         let end = if virtualized { cmd.floor_char_boundary(VIRTUAL_CHUNK_BYTES.min(cmd.len())) } else { cmd.len() };
         let line = cmd[..end].split('\n').next().unwrap_or_default();
         let head = line.get(..256).filter(|s| s.bytes().all(|b| b.is_ascii_graphic() || b == b' ')).unwrap_or(line);
-        let first = text(head.to_owned()).font(TOOL_CODE).color(p.text).wrap_anywhere();
+        let first = text(head.to_owned()).font(TOOL_CODE).color(p.muted).wrap_anywhere();
         // Keep the first log row's path without mounting a nested virtual list.
         if virtualized { col().child(first.key("0").w_full()) } else { first }
     }
@@ -212,7 +215,7 @@ impl CommandFold {
                 None => {
                     // The trigger mirrors but the console and its offset are physical.
                     // Give the ink back both end insets so it wraps at the open width.
-                    let title_gap = rune::text::measure(opencode_i18n::t!("ui.tool.shell"), &[], crate::style::UI, None).0 + 6.0;
+                    let title_gap = rune::text::measure(opencode_i18n::t!("ui.tool.shell"), &[], crate::style::UI, None).0 + 6.0 + self.intent_w;
                     let arrow_gap = 16.0 + 6.0;
                     let inset = PAD_X + crate::scroller::border_width(RING);
                     let trim = (title_gap + arrow_gap - 2.0 * inset).max(0.0);
@@ -389,7 +392,9 @@ pub fn console<S: TimelineHost>(s: &S, p: &Pal, session: &str, id: &str, command
         && !d.mounted()
         && out.is_empty()
     {
-        let f = CommandFold::new(crate::disclosure::springing(s), s.knobs(), d);
+        let mut f = CommandFold::new(crate::disclosure::springing(s), s.knobs(), d);
+        // An intent subtitle sits between the Shell title and the command slot (see `trigger_line`).
+        f.intent_w = super::trigger_inner::intent_subtitle_width(s, session, id);
         // A shimmering Shell title has the ordinary label width. Its static
         // replacement uses a heavier font, so keep measuring that case.
         let bold = d.busy() && (s.reduced_motion() || s.software_decorative_reduced());

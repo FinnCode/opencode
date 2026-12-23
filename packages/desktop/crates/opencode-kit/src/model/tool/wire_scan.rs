@@ -41,6 +41,14 @@ pub(super) fn mix_ran_hash(base_hash: u64, wire_ran: Option<i64>) -> u64 {
     }
 }
 
+/// A model-authored `metadata` hint as trimmed, non-empty text (one allocation, no trim copy).
+#[inline]
+fn meta_text(a: Atom<'_>) -> Option<Box<str>> {
+    let s = a.into_boxed_str()?;
+    let t = s.trim();
+    if t.is_empty() { None } else if t.len() == s.len() { Some(s) } else { Some(t.into()) }
+}
+
 /// Cold fallback used only when `MetaVisitor` fails (e.g. an overflowing sibling number such as
 /// `"count": 1e999` or trailing bytes) so top-level object `"filediff"` detection matches the
 /// standalone streaming check without running a second pass on valid metadata JSON.
@@ -557,6 +565,10 @@ pub(super) fn scan_metadata_inner(
                         let rv = map.next_value::<&'de RawValue>()?;
                         self.meta.f.diagnostics = parse_diagnostics(rv.get());
                     }
+                    "summary" => self.meta.set_presentation(meta_text(map.next_value::<Atom<'de>>()?), |p| &mut p.summary),
+                    "kind" => self.meta.set_presentation(meta_text(map.next_value::<Atom<'de>>()?), |p| &mut p.kind),
+                    "group" => self.meta.set_presentation(meta_text(map.next_value::<Atom<'de>>()?), |p| &mut p.group),
+                    "gkind" => self.meta.set_presentation(meta_text(map.next_value::<Atom<'de>>()?), |p| &mut p.gkind),
                     key if is_meta_atom_key(key) => {
                         apply_meta_atom(self.meta, key, map.next_value::<Atom<'de>>()?);
                     }

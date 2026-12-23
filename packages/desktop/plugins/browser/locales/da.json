@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Kopier link",
   "history.clear": "Ryd historik",
-  "extensions.compat.feature.management": "Administration af andre udvidelser"
+  "extensions.compat.feature.management": "Administration af andre udvidelser",
+  "settings.allowInherited.title": "Tillad styring, når et websted har følsomme tilladelser",
+  "settings.allowInherited.description": "Til: agenten kan stadig styre en side, hvis websted allerede har adgang til placering, udklipsholder eller notifikationer. Fra: styring blokeres på websteder med disse tilladelser."
 }

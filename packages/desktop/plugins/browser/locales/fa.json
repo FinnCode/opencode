@@ -65,5 +65,7 @@
   "zoom.percent": "⁨{{percent}}⁩٪",
   "link.copy": "کپی پیوند",
   "history.clear": "پاک کردن تاریخچه",
-  "extensions.compat.feature.management": "مدیریت سایر افزونه‌ها"
+  "extensions.compat.feature.management": "مدیریت سایر افزونه‌ها",
+  "settings.allowInherited.title": "وقتی سایت مجوزهای حساس دارد، کنترل را مجاز کن",
+  "settings.allowInherited.description": "روشن: عامل می‌تواند صفحه‌ای را که سایتش از قبل دسترسی مکان، کلیپ‌بورد یا اعلان دارد کنترل کند. خاموش: کنترل در سایت‌هایی که این مجوزها را گرفته‌اند مسدود می‌شود."
 }

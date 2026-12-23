@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "ចម្លងតំណ",
   "history.clear": "សម្អាតប្រវត្តិ",
-  "extensions.compat.feature.management": "ការគ្រប់គ្រងផ្នែកបន្ថែមផ្សេងទៀត"
+  "extensions.compat.feature.management": "ការគ្រប់គ្រងផ្នែកបន្ថែមផ្សេងទៀត",
+  "settings.allowInherited.title": "អនុញ្ញាតការគ្រប់គ្រង នៅពេលវេបសាយមានសិទ្ធិសំខាន់",
+  "settings.allowInherited.description": "បើក៖ ភ្នាក់ងារនៅតែអាចគ្រប់គ្រងទំព័រដែលវេបសាយមានសិទ្ធិទីតាំង ក្ដារតម្បៀតខ្ទាស់ ឬការជូនដំណឹងរួចហើយ។ បិទ៖ ការគ្រប់គ្រងត្រូវបានហាមនៅលើវេបសាយដែលបានផ្ដល់សិទ្ធិទាំងនោះ។"
 }

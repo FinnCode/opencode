@@ -303,6 +303,7 @@ impl EngineManager {
             | M::DmabufFailed { .. }
             | M::ResetPermission { .. }
             | M::SyncSitePermissions { .. }
+            | M::SetAllowInheritedPermissions { .. }
             | M::PreviewResponseHead { .. }
             | M::PreviewResponseChunk { .. }
             | M::PreviewResponseEnd { .. }

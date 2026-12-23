@@ -76,6 +76,17 @@ pub fn namespace_chip(p: &Pal, name: &str) -> El {
         .help_above()
 }
 
+/// The text a Code Mode inner row shows after `Called`: the model-authored intent when the
+/// `tool-summary` plugin supplied one, otherwise the raw namespaced tool name. A namespaced inner
+/// tool (`browser.navigate`) reads as machine output, so an intent wins whenever it is present.
+fn called_label<'a>(sum: &'a opencode_kit::model::ToolSummary, tool_name: &'a str) -> &'a str {
+    sum.presentation()
+        .and_then(|p| p.summary.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(tool_name)
+}
+
 /// Expanded `Called` row chip: borderless whisper-tint monospace pill styling `namespace` in
 /// `p.muted`, `.` in `p.faint`, and `method` in `p.text`.
 fn called_chip(p: &Pal, name: &str) -> El {
@@ -219,8 +230,9 @@ pub(crate) fn mcp_min_width(
     )
     .0;
     let pad = 2.0 * BADGE_PX;
-    let chip_w = if split_tool_namespace(tool_name).is_some() {
-        rune::text::measure(tool_name, &[], CHIP_FONT, None).0 + pad + 6.0
+    let label = called_label(sum, tool_name);
+    let chip_w = if split_tool_namespace(tool_name).is_some() || label != tool_name {
+        rune::text::measure(label, &[], CHIP_FONT, None).0 + pad + 6.0
     } else {
         0.0
     };
@@ -281,11 +293,13 @@ fn mcp_trigger_button_face(p: &Pal, c: &Call, d: Display, expandable: bool, titl
         .min_w(0.0)
         .child_exit(rune::Transition::none())
         .child(title);
-    if split_tool_namespace(c.name).is_some() {
-        words = words.child(called_chip(p, c.name));
+    if split_tool_namespace(c.name).is_some() || called_label(sum, c.name) != c.name {
+        words = words.child(called_chip(p, called_label(sum, c.name)));
     }
     let show_inline = !(expandable && d.open());
-    let mut label = expandable.then(|| format!("{} {}", opencode_i18n::t!("ui.timeline.codemode.called"), c.name));
+    let mut label = expandable.then(|| {
+        format!("{} {}", opencode_i18n::t!("ui.timeline.codemode.called"), called_label(sum, c.name))
+    });
     if let Some(ci) = ci.filter(|ci| arg_count > 0 && (show_inline || (expandable && !ci.mcp_args.is_empty()))) {
         // Build the entire `(k1: v1, k2: v2, ...)` preview as one styled text run so earlier
         // arguments stay intact and truncation/fade occurs only once at the far right edge

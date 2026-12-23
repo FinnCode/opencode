@@ -55,6 +55,20 @@ fn release_id() -> &'static str {
 }
 
 fn pr_id() -> String {
+    // OpenCode Work keeps a profile of its own beside official OpenCode's: the stable channel
+    // would otherwise share `rune-opencode.stable` with the app this one is installed next to,
+    // and `single_instance` (which hashes the data folder) would hand a launch to that app.
+    // Work's Beta build is a separate install (its own folder, title, scheme and bundle id) and
+    // shares the CLI config and session database (`~/.config/opencodework`,
+    // `~/.local/share/opencodework`) with Work stable. Its own desktop profile folder keeps the
+    // single-instance lock and the app database (which only one process may hold) apart, so both
+    // variants can run at the same time.
+    if option_env!("OPENCODE_RUNE_BUNDLE_ID") == Some("ai.opencode.work.beta") {
+        return "rune-opencodework.beta".to_owned();
+    }
+    if option_env!("OPENCODE_RUNE_BUNDLE_ID") == Some("ai.opencode.work") {
+        return "rune-opencodework".to_owned();
+    }
     let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID").and_then(|id| {
         id.strip_prefix("ai.opencode.desktop.pr.")
             .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
@@ -129,14 +143,13 @@ pub fn updates() -> Option<PathBuf> {
     Some(cache)
 }
 
-/// OpenCode Desktop's Electron `userData` folders in deterministic channel priority order
-/// (`packages/desktop/src/main/identity.ts:12-31`):
-/// - `stable` release: strictly production (`ai.opencode.desktop`) — never cross-imports beta/dev.
-/// - `beta` release: strictly Beta (`ai.opencode.desktop.beta`).
-/// - `dev` / PR / debug / `RUNE_DIRS_ROOT`: Dev first (`ai.opencode.desktop.dev`), falling back
-///   to production (`ai.opencode.desktop`) only when Dev is confirmed absent (also matches
-///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
+/// OpenCode Desktop's Electron `userData` folders to import from. OpenCode Work is isolated from
+/// official OpenCode: it never reads or writes those folders (recent tabs, browser cookies, or the
+/// Electron config), so this stays empty for every Work build, Beta included.
 pub fn official() -> Vec<PathBuf> {
+    if matches!(option_env!("OPENCODE_RUNE_BUNDLE_ID"), Some("ai.opencode.work") | Some("ai.opencode.work.beta")) {
+        return Vec::new();
+    }
     let Some(app) = app() else { return Vec::new() };
     let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
         &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
@@ -150,11 +163,17 @@ pub fn official() -> Vec<PathBuf> {
     names.iter().map(|n| app.sibling(n).config().to_owned()).collect()
 }
 
-/// The browser and office engines' folders (installed versions, profiles, sockets), shared
-/// with every Rune app: beside this app's, so `RUNE_DIRS_ROOT` moves them too.
+/// The browser and office engines' folders (installed versions, profiles, sockets): beside every
+/// other Rune app's `co.anomaly.opencode` so `RUNE_DIRS_ROOT` moves them too. OpenCode Work keeps
+/// its own `co.anomaly.opencode.work` so it never shares a folder with (or sweeps away) the official
+/// app's engines.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn engine() -> Option<AppDirs> {
-    Some(app()?.sibling("co.anomaly.opencode"))
+    let app = app()?;
+    if matches!(option_env!("OPENCODE_RUNE_BUNDLE_ID"), Some("ai.opencode.work") | Some("ai.opencode.work.beta")) {
+        return Some(app.sibling("co.anomaly.opencode.work"));
+    }
+    Some(app.sibling("co.anomaly.opencode"))
 }
 
 /// The folder the Hex dictation app writes its endpoint file to.

@@ -1,4 +1,6 @@
 {
+  "command.title": "配对设备",
+  "command.description": "将手机、平板或其他电脑连接到此机器的 OpenCode 服务器",
   "command.category.server": "服务器",
   "common.requestFailed": "请求失败",
   "common.copied": "已复制",

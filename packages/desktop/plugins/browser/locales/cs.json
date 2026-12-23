@@ -67,5 +67,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Kopírovat odkaz",
   "history.clear": "Vymazat historii",
-  "extensions.compat.feature.management": "Správa ostatních rozšíření"
+  "extensions.compat.feature.management": "Správa ostatních rozšíření",
+  "settings.allowInherited.title": "Povolit ovládání, když má web citlivá oprávnění",
+  "settings.allowInherited.description": "Zapnuto: agent může ovládat stránku, jejíž web už má přístup k poloze, schránce nebo oznámením. Vypnuto: ovládání je na webech s těmito oprávněními zakázáno."
 }

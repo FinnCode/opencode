@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Baglanyşygy göçüriň",
   "history.clear": "Taryhy arassalaň",
-  "extensions.compat.feature.management": "Beýleki giňeltmeleri dolandyrmak"
+  "extensions.compat.feature.management": "Beýleki giňeltmeleri dolandyrmak",
+  "settings.allowInherited.title": "Saýtyň duýgur rugsatlary bar bolsa, dolandyrmaga rugsat ber",
+  "settings.allowInherited.description": "Açyk: saýtyň ýerleşiş, bufer ýa-da duýduryş rugsaty bar bolsa-da agent sahypany dolandyryp bilýär. Ýapyk: bu rugsatlar berlen saýtlarda dolandyrmak gadagan."
 }

@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use win_install::{DLL, EXE, InstallLocation, Product};
 
+mod config;
+mod engine;
 mod prestage;
 
 /// The app: a `.tar.zst` (or legacy `.zip`) of its install folder (see `build.rs`).
@@ -256,6 +258,12 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
     });
     let changed = changed?;
     location.finish(p, desktop_shortcut, log)?;
+    if !updated && let Err(e) = config::install(root, log) {
+        log(&format!("bundled config not installed: {e}"));
+    }
+    if let Err(e) = engine::install(root, log) {
+        log(&format!("bundled browser engine not installed: {e}"));
+    }
     log(&format!("registered {} (Start menu{}, Apps & features, {}://, notification identity)", p.name(), if desktop_shortcut { ", desktop" } else { "" }, p.scheme()));
     changed.iter().for_each(|line| log(line));
     log(&format!("installed in {} µs ({} µs to put the files in place, {} µs to register)", started.elapsed().as_micros(), unpacked.as_micros(), (started.elapsed() - unpacked).as_micros()));

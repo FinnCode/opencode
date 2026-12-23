@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "คัดลอกลิงก์",
   "history.clear": "ล้างประวัติ",
-  "extensions.compat.feature.management": "จัดการส่วนขยายอื่น ๆ"
+  "extensions.compat.feature.management": "จัดการส่วนขยายอื่น ๆ",
+  "settings.allowInherited.title": "อนุญาตให้ควบคุมเมื่อเว็บไซต์มีสิทธิ์ที่ละเอียดอ่อน",
+  "settings.allowInherited.description": "เปิด: เอเจนต์ยังควบคุมหน้าเว็บที่ไซต์ได้รับสิทธิ์ตำแหน่ง คลิปบอร์ด หรือการแจ้งเตือนแล้วได้ ปิด: ห้ามควบคุมบนไซต์ที่ได้รับสิทธิ์เหล่านี้"
 }

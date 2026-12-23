@@ -308,7 +308,6 @@ mod ops {
         fn prompt_run_info(&self, session: &str, id: &str, assistive: bool) -> (String, bool, Option<usize>);
         fn copy_prompt_button(&self, p: &Pal, session: &str, id: &str, body: &str, turn: Option<usize>) -> El;
         fn user_actions(&self, p: &Pal, session: &str, id: &str) -> Option<El>;
-        fn now_minute_ms(&self) -> i64;
     }
 
     const _: Option<&dyn BubbleLinkOps> = None;
@@ -371,7 +370,6 @@ mod ops {
         }
         fn copy_prompt_button(&self, p: &Pal, session: &str, id: &str, body: &str, turn: Option<usize>) -> El { copy_prompt_button(self, p, session, id, body, turn) }
         fn user_actions(&self, p: &Pal, session: &str, id: &str) -> Option<El> { <S as TimelineHost>::user_actions(self, p, session, id) }
-        fn now_minute_ms(&self) -> i64 { <S as TimelineHost>::now_minute_ms(self) }
     }
 }
 
@@ -486,7 +484,7 @@ fn user_bubble_inner(s: &dyn ops::BubbleOps, p: &Pal, a: UserBubbleArgs<'_>) -> 
     let footer = (!below).then(|| {
         let copy = has_body.then(|| s.copy_prompt_button(p, session, id, body, turn));
         let actions = s.user_actions(p, session, id);
-        ui::prompt_footer(p, copy, actions, sent_label(id, s.now_minute_ms()), hover, open, compact)
+        ui::prompt_footer(p, copy, actions, hover, open, compact)
     });
     ui::wrap_bubble_row(face, status, footer.flatten(), over, moving_fold, definite_width)
 }
@@ -507,13 +505,12 @@ fn prompt_run<'t>(t: &'t Transcript, id: &str) -> Option<(&'t str, bool)> {
     Some((t.messages[i].id(), matches!(t.messages.get(i + 1), Some(Message::User { .. }))))
 }
 
-/// What a delivered prompt's row memo keys on for its footer: its sent time, the run it ends,
+/// What a delivered prompt's row memo keys on for its footer: the run it ends,
 /// whether its Copy just copied, and the host's actions.
 pub(super) fn footer_stamp<S: TimelineHost>(s: &S, t: &Transcript, id: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (
-        sent_label(id, s.now_minute_ms()),
         prompt_run(t, id),
         crate::copied::is_copied(s, &copy_key(id)),
         s.user_actions_version(&t.session, id),
@@ -523,9 +520,8 @@ pub(super) fn footer_stamp<S: TimelineHost>(s: &S, t: &Transcript, id: &str) -> 
     h.finish()
 }
 
-/// When user message `id` was sent, as its menu and the time under its bubble name it: "Today,
-/// 6:03 AM", "Yesterday, …", "Nov 7, 6:03 AM", then "Nov 7, 2025, 6:03 AM". `now` is the app's
-/// clock (ms); prompt row memos key on the label, so it turns over at midnight.
+/// When user message `id` was sent, as its menu names it: "Today, 6:03 AM", "Yesterday, …",
+/// "Nov 7, 6:03 AM", then "Nov 7, 2025, 6:03 AM". `now` is the app's clock (ms).
 pub fn sent_label(id: &str, now: i64) -> Option<String> {
     ui::sent_label(id, now)
 }
@@ -691,15 +687,12 @@ pub(super) fn cache_bytes() -> usize {
 }
 
 /// Lightweight memo stamp for [`reply_meta`]: avoids formatting duration, tokens/sec, and
-/// sent-time tooltip strings into a temporary `Vec` on every settled footer's memo hit.
+/// sent-time strings into a temporary `Vec` on every settled footer's memo hit.
 pub(super) fn reply_meta_stamp<S: TimelineHost>(s: &S, t: &Transcript, message: usize) -> u64 {
-    let facts = ui::turn_footer_facts(t, message);
+    let now = s.now_minute_ms();
+    let facts = ui::turn_footer_facts(t, message, now);
     let model_name = facts.model.map(|m| s.model_name(m));
-    let now_min = facts
-        .duration
-        .filter(|&(done, _)| done > 0)
-        .map(|_| s.now_minute_ms());
-    ui::hash_reply_meta(&facts, model_name, now_min)
+    ui::hash_reply_meta(&facts, model_name, Some(now))
 }
 
 pub(super) fn reply_meta<S: TimelineHost>(
@@ -707,13 +700,10 @@ pub(super) fn reply_meta<S: TimelineHost>(
     t: &Transcript,
     message: usize,
 ) -> Vec<(String, bool, Option<String>)> {
-    let facts = ui::turn_footer_facts(t, message);
+    let now = s.now_minute_ms();
+    let facts = ui::turn_footer_facts(t, message, now);
     let model_name = facts.model.map(|m| s.model_name(m));
-    let now_min = facts
-        .duration
-        .filter(|&(done, _)| done > 0)
-        .map(|_| s.now_minute_ms());
-    ui::build_reply_meta(&facts, model_name, now_min)
+    ui::build_reply_meta(&facts, model_name, Some(now))
 }
 
 /// The Sources experiment's chip for the turn ending at `index`, when the experiment is on.

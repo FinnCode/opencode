@@ -66,5 +66,7 @@
   "link.copy": "Copiar enlace",
   "history.clear": "Borrar historial",
   "site.cookies.count.many": "{{count}} cookies en uso",
-  "extensions.compat.feature.management": "Administrar otras extensiones"
+  "extensions.compat.feature.management": "Administrar otras extensiones",
+  "settings.allowInherited.title": "Permitir el control cuando el sitio tiene permisos sensibles",
+  "settings.allowInherited.description": "Activado, el agente puede seguir controlando una página cuyo sitio ya tiene acceso a ubicación, portapapeles o notificaciones; desactivado, el control se bloquea en los sitios con esos permisos."
 }

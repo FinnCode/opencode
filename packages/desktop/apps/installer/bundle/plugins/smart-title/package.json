@@ -1,0 +1,10 @@
+{
+  "name": "opencode-smart-title-plugin",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode V2 plugin: auto session title generation",
+  "dependencies": {
+    "@opencode/plugin": "2.2.5"
+  }
+}

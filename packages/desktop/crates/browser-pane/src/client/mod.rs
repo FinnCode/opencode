@@ -336,6 +336,9 @@ pub struct BrowserHost {
     pub(crate) site_zoom: SiteZoom,
     pub(crate) audio_prefs: crate::audio::AudioPrefs,
     pub(crate) keep_engine: bool,
+    /// `Settings > Browser > Control pages that have site permissions`, passed to the engine as
+    /// `HostMsg::SetAllowInheritedPermissions` on connect and whenever it changes.
+    pub(crate) allow_inherited_permissions: bool,
     /// The scheme pages draw in: 0 not given yet, 1 light, 2 dark.
     color_scheme: std::sync::atomic::AtomicU8,
     /// Settled Rune render tier encoded via `RenderTier::encode_opt` (0 = unknown/pending,
@@ -446,6 +449,7 @@ impl BrowserHost {
             site_zoom: SiteZoom::default(),
             audio_prefs: Default::default(),
             keep_engine: false,
+            allow_inherited_permissions: true,
             color_scheme: std::sync::atomic::AtomicU8::new(0),
             render_tier: std::sync::atomic::AtomicU8::new(0),
             cpu_pixels_mode: Arc::new(std::sync::atomic::AtomicU8::new(crate::frame::MODE_NATIVE)),
@@ -571,6 +575,16 @@ impl BrowserHost {
     /// reuses its warm connections; the engine still quits on its own after a minute with no tabs.
     pub fn set_keep_engine(&mut self, keep: bool) {
         self.keep_engine = keep;
+    }
+
+    /// `Settings > Browser > Control pages that have site permissions` (default on). The engine
+    /// is told on connect and again here so the switch takes effect without an engine restart.
+    pub fn set_allow_inherited_permissions(&mut self, allow: bool) {
+        if self.allow_inherited_permissions == allow {
+            return;
+        }
+        self.allow_inherited_permissions = allow;
+        self.send(HostMsg::SetAllowInheritedPermissions { allow });
     }
 
     /// The engine that runs (or last ran) keeps a page's downloads, for the agent's tools.

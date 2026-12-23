@@ -20,6 +20,7 @@ function getMcp() {
 const DEFAULT_PREFS = Object.freeze({
     linksInOpenCode: false,
     agentPages: true,
+    allowInheritedPermissions: true,
     advanced: false,
     welcomed: false,
     remoteSignIns: false,
@@ -34,6 +35,7 @@ function normalizePreferences(raw) {
     return {
         linksInOpenCode: raw.linksInOpenCode === true,
         agentPages: raw.agentPages !== false,
+        allowInheritedPermissions: raw.allowInheritedPermissions !== false,
         advanced: raw.advanced === true,
         welcomed: raw.welcomed === true,
         remoteSignIns: raw.remoteSignIns === true,

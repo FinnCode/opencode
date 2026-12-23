@@ -108,7 +108,7 @@ impl ToolbarModelMeta {
                 };
                 narrow::text_w(effort.as_ref(), UI)
             });
-            let agent = self.show_agent.then(|| model::capitalize(&self.selected.agent));
+            let agent = self.show_agent.then(|| opencode_pickers::agent_label(&self.selected.agent));
             let model_name = s.composer_ext.pickers.model_name(model);
             let provider = if self.presets {
                 None

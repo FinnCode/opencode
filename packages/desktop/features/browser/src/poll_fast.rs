@@ -94,6 +94,8 @@ pub struct BrowserPollCache {
     pub(crate) vis_sibling_guards: Cell<SiblingListedGuards>,
     /// Cached `(global_store_gen, site_permissions_version)` avoiding per-frame TLS `HashMap` string lookups.
     pub(crate) site_perms_store_gen: Cell<Option<(u64, u64)>>,
+    /// Cached `(global_store_gen, allowInheritedPermissions)` from `plugin.browser/preferences`.
+    pub(crate) allow_inherited_store_gen: Cell<Option<(u64, bool)>>,
     /// Last settled `sync_browser_openers` stamp.
     pub(crate) openers_stamp: Cell<Option<OpenersStamp>>,
     /// Last settled `prune_browser_unseen` stamp (used only when `hard_hidden` and `!unseen.is_empty()`).
@@ -150,6 +152,22 @@ pub fn site_permissions_version(app: &dyn BrowserSurfaceHost) -> u64 {
     let ver = app.store_version("browser", "rune.sitePermissions");
     cache.set(Some((store_gen, ver)));
     ver
+}
+
+/// O(1) cached `plugin.browser/preferences.allowInheritedPermissions` (default `true`) gated on
+/// global `store::generation()`.
+#[inline]
+pub fn allow_inherited_permissions(app: &dyn BrowserSurfaceHost) -> bool {
+    let cache = &app.browser_untracked().visibility.cache.allow_inherited_store_gen;
+    let store_gen = app.store_generation();
+    if let Some((cached_gen, cached_val)) = cache.get()
+        && cached_gen == store_gen
+    {
+        return cached_val;
+    }
+    let val = app.browser_pref_bool("allowInheritedPermissions", true);
+    cache.set(Some((store_gen, val)));
+    val
 }
 
 /// Effective `(cell_id, version)` for the window's `BrowserPane`, absorbing non-semantic

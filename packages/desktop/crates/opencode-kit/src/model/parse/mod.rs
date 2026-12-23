@@ -13,7 +13,7 @@ use serde_json::Value;
 use super::{
     Assistant, AssistantCold, BrowserGrant, Compaction, Message, ModelRef, OptParentId, OptTimestamp,
     PackedTokens, Part, Project, ProseText, ReasoningText, Retry, SessionCold, SessionInfo, SessionOutcome,
-    SharedStr, StepError, TextPhase, Tokens, ToolPayload, ToolStatus, i, inbox, intern_agent,
+    SharedStr, StepError, TextPhase, Tokens, ToolPayload, ToolStatus, UsageTotals, i, inbox, intern_agent,
     intern_agent_opt, intern_directory, intern_model_opt, intern_parent_opt, intern_project, model_of, notice,
     parse_attachments, s, set_user_comments, set_user_created, strings, tool,
 };
@@ -40,6 +40,7 @@ pub fn parse_session(p: &Value) -> SessionInfo {
         updated: i(&p["time"]["updated"]),
         model: intern_model_opt(ModelRef::parse(&p["model"])),
         cost: p["cost"].as_f64().unwrap_or(0.0),
+        usage: UsageTotals::from_tokens(Tokens::parse(&p["tokens"])),
         idle: OptTimestamp::from_option(p["time"]["idle"].as_i64()),
         viewed: OptTimestamp::from_option(p["time"]["viewed"].as_i64()),
         busy: OptTimestamp::from_option(p["time"]["busy"].as_i64()),

@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Copier le lien",
   "history.clear": "Effacer l’historique",
-  "extensions.compat.feature.management": "Gérer d'autres extensions"
+  "extensions.compat.feature.management": "Gérer d'autres extensions",
+  "settings.allowInherited.title": "Autoriser le contrôle quand le site a des autorisations sensibles",
+  "settings.allowInherited.description": "Activé, l'agent peut toujours contrôler une page dont le site a déjà accès à la position, au presse-papiers ou aux notifications ; désactivé, le contrôle est bloqué sur les sites qui ont ces autorisations."
 }

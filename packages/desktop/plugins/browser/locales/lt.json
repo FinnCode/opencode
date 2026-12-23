@@ -67,5 +67,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Kopijuoti nuorodą",
   "history.clear": "Išvalyti istoriją",
-  "extensions.compat.feature.management": "Kitų plėtinių valdymas"
+  "extensions.compat.feature.management": "Kitų plėtinių valdymas",
+  "settings.allowInherited.title": "Leisti valdyti, kai svetainė turi jautrius leidimus",
+  "settings.allowInherited.description": "Įjungta: agentas vis tiek gali valdyti puslapį, kurio svetainė jau turi prieigą prie vietos, iškarpinės ar pranešimų. Išjungta: valdymas blokuojamas svetainėse su šiais leidimais."
 }

@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "リンクをコピー",
   "history.clear": "履歴を消去",
-  "extensions.compat.feature.management": "他の拡張機能の管理"
+  "extensions.compat.feature.management": "他の拡張機能の管理",
+  "settings.allowInherited.title": "サイトに機密性の高い権限がある場合も操作を許可",
+  "settings.allowInherited.description": "オン: サイトが位置情報・クリップボード・通知の許可をすでに持っていても、エージェントはページを操作できます。オフ: これらの権限を持つサイトでは操作を禁止します。"
 }

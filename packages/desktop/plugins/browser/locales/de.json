@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Link kopieren",
   "history.clear": "Verlauf löschen",
-  "extensions.compat.feature.management": "Andere Erweiterungen verwalten"
+  "extensions.compat.feature.management": "Andere Erweiterungen verwalten",
+  "settings.allowInherited.title": "Steuerung erlauben, wenn eine Website sensible Berechtigungen hat",
+  "settings.allowInherited.description": "An: Der Agent kann eine Seite weiterhin steuern, deren Website bereits Zugriff auf Standort, Zwischenablage oder Benachrichtigungen hat. Aus: Die Steuerung wird auf Websites mit diesen Berechtigungen blockiert."
 }

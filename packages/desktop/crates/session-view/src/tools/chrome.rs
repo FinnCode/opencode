@@ -180,14 +180,6 @@ pub(super) fn trigger_button_face(
         .min_w(0.0)
         .child_exit(rune::Transition::none())
         .child(title_el);
-    if t.console_command {
-        words = words.child(
-            el().key("command-slot")
-                .grow(1.0)
-                .min_w(0.0)
-                .h(TOOL_CODE.line_px()),
-        );
-    }
     let mut a11y_label = toggles.then(|| t.title.into_owned());
     let push_part = |label: &mut Option<String>, part: &str| {
         let part = part.trim();
@@ -256,6 +248,16 @@ pub(super) fn trigger_button_face(
         } else {
             sub_el
         });
+    }
+    // The folded command's slot follows the subtitle so an intent stays beside the Shell title
+    // and the command below starts after the intent instead of running under it.
+    if t.console_command {
+        words = words.child(
+            el().key("command-slot")
+                .grow(1.0)
+                .min_w(0.0)
+                .h(TOOL_CODE.line_px()),
+        );
     }
     for (k, a) in t.args.into_iter().enumerate() {
         let a = plain::one_line_owned(a);

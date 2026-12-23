@@ -1,6 +1,7 @@
 {
   "command.category": "终端",
   "command.toggle": "切换终端",
+  "command.toggle.description": "显示或隐藏当前会话工作区的集成终端",
   "command.new": "新建终端",
   "command.new.description": "创建新的终端标签页",
   "loading": "正在加载终端…",

@@ -24,22 +24,49 @@ pub(super) enum Heading {
 
 impl Heading {
     pub(super) fn new(steps: &[Step], named: Option<activity::Activity>) -> Self {
-        if let Some(activity) = named {
+        let base = if let Some(activity) = named {
             let script_failed = steps.iter().any(|step| match step {
                 Step::Notice(n) => matches!(n.kind, NoticeKind::Job { script: Some(Outcome::Error), .. }),
                 _ => super::call(step).is_some_and(|c| c.script_failed()),
             });
-            return Self::Activity { activity, script_failed };
+            Self::Activity { activity, script_failed }
+        } else {
+            // A live thought leaves the group and rejoins when it settles. Neither thoughts nor
+            // commentary change which notice names the group. Calls and file changes do.
+            let mut work = steps.iter().filter(|s| !matches!(s, Step::Thought { .. } | Step::Text { .. }));
+            if let (Some(Step::Notice(n)), None) = (work.next(), work.next())
+                && let Some(heading) = NoticeHeading::new(n)
+            {
+                Self::Notice(heading)
+            } else {
+                Self::Used(label(steps))
+            }
+        };
+        // The latest tool call's `metadata.group` (or `metadata.summary`) leads the folded group
+        // header, with `metadata.gkind`/`kind` as its `[kind] ` prefix; the activity label follows.
+        if let Some(intent) = intent_label(steps) {
+            let base_text = base.text();
+            let text = format!("{intent} · {base_text}");
+            return Self::Used(Label {
+                count: None,
+                title: intent.into_boxed_str(),
+                before: Box::default(),
+                between: Box::default(),
+                after: base_text.into_boxed_str(),
+                text: text.into_boxed_str(),
+            });
         }
-        // A live thought leaves the group and rejoins when it settles. Neither thoughts nor
-        // commentary change which notice names the group. Calls and file changes do.
-        let mut work = steps.iter().filter(|s| !matches!(s, Step::Thought { .. } | Step::Text { .. }));
-        if let (Some(Step::Notice(n)), None) = (work.next(), work.next())
-            && let Some(heading) = NoticeHeading::new(n)
-        {
-            return Self::Notice(heading);
+        base
+    }
+
+    /// Height of the folded-group trigger box: 28 pt for the stock single-line label, 42 pt when
+    /// the custom intent stacks the smaller activity label on a second line (6 pt overhang +
+    /// 16 pt intent line + 14 pt activity line + 6 pt overhang).
+    pub(super) fn trigger_h(&self) -> f32 {
+        match self {
+            Self::Used(l) if !l.title.is_empty() && !l.after.is_empty() => 42.0,
+            _ => 28.0,
         }
-        Self::Used(label(steps))
     }
 
     pub(super) fn text(&self) -> String {
@@ -64,6 +91,37 @@ impl Heading {
                 + a.cars.iter().map(|c| c.id.capacity() + c.verb.capacity() + strings(&c.chips) + clauses(&c.clauses)).sum::<usize>(),
         }
     }
+}
+
+/// The `metadata.group`/`metadata.summary` phrase of the latest tool step that carries one,
+/// prefixed by `[gkind] ` or `[kind] ` when present.
+fn intent_label(steps: &[Step]) -> Option<String> {
+    for st in steps.iter().rev() {
+        let Some(t) = st.tool_ref() else { continue };
+        let Some(pres) = t.summary().presentation() else { continue };
+        let phrase = pres
+            .group
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| pres.summary.as_deref().map(str::trim).filter(|s| !s.is_empty()));
+        let Some(phrase) = phrase else { continue };
+        let kind = pres
+            .gkind
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| pres.kind.as_deref().map(str::trim).filter(|s| !s.is_empty()));
+        let mut out = String::new();
+        if let Some(kind) = kind {
+            out.push('[');
+            out.push_str(kind);
+            out.push_str("] ");
+        }
+        out.push_str(phrase);
+        return Some(out);
+    }
+    None
 }
 
 /// Per-run dependency bitmask (`2 B/run`) gating dynamic host stamps in `step_ver`.

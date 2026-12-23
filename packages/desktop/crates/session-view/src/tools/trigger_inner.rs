@@ -25,6 +25,30 @@ struct StackKey {
     overflow: bool,
 }
 
+/// `[kind] summary` from model-authored metadata, shared by tool rows and the shell-command
+/// fallback offset (which reserves room for this subtitle).
+pub(crate) fn intent_subtitle(c: &Call<'_>) -> Option<String> {
+    let pres = c.summary().presentation()?;
+    let summary = pres.summary.as_deref().map(str::trim).filter(|s| !s.is_empty())?;
+    let mut words = String::new();
+    if let Some(kind) = pres.kind.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        words.push('[');
+        words.push_str(kind);
+        words.push_str("] ");
+    }
+    words.push_str(summary);
+    Some(words)
+}
+
+/// Width the folded Shell command's fallback offset must reserve for a row's intent subtitle
+/// (plus the gap before the command slot), or `0.0` when the row has none.
+pub(crate) fn intent_subtitle_width<S: crate::TimelineHost>(s: &S, session: &str, id: &str) -> f32 {
+    super::console::with_call(s, session, id, |c| intent_subtitle(&c)).flatten().map_or(0.0, |txt| {
+        let one = super::plain::one_line_owned(txt);
+        if one.is_empty() { 0.0 } else { rune::text::measure(&one, &[], UI, None).0 + 6.0 }
+    })
+}
+
 impl StackKey {
     #[inline]
     fn new() -> Self {
@@ -121,6 +145,9 @@ pub struct Trigger {
     /// after it.
     pub compact: bool,
     pub subtitle: Option<String>,
+    /// The subtitle is model-authored intent (`[kind] summary`), which reads as quiet secondary
+    /// copy beside the title rather than as the row's bright subject.
+    pub intent: bool,
     pub console_command: bool,
     pub args: Vec<String>,
     /// "(3 matches)" after a dot, from a search's count.
@@ -132,6 +159,9 @@ pub struct Trigger {
     /// A tag at the end of the line, and whether it reads as a failure: how a command ended when
     /// it did not succeed (`timeline-next/tools/shell.tsx`'s `shellOutcome`).
     pub tag: Option<(String, bool)>,
+    /// Generic/MCP row ("Called `tool`"): its title may be replaced by the tool's own name and it
+    /// accepts a metadata intent even without a default subtitle.
+    pub generic: bool,
 }
 
 /// What a trigger does when pressed.

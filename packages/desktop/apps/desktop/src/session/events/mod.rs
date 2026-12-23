@@ -306,7 +306,8 @@ impl App {
             return Done { transcript, child_summary, ..Done::default() };
         }
         if ty == "session.usage.updated" {
-            return Done { usage_only: self.usage_updated(sid, data["cost"].as_f64()), ..Done::default() };
+            let tokens = data["tokens"].is_object().then(|| opencode_kit::model::Tokens::parse(&data["tokens"]));
+            return Done { usage_only: self.usage_updated(sid, data["cost"].as_f64(), tokens), ..Done::default() };
         }
         let running_child = ty == "session.execution.succeeded" && self.has_running_child(sid);
         let mut done = Done { status: self.apply_status(ty, data, sid), running_child, ..Done::default() };

@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Копирај врска",
   "history.clear": "Избриши историја",
-  "extensions.compat.feature.management": "Управување со други проширувања"
+  "extensions.compat.feature.management": "Управување со други проширувања",
+  "settings.allowInherited.title": "Дозволи управување кога страницата има чувствителни дозволи",
+  "settings.allowInherited.description": "Вклучено: агентот сепак може да управува со страница чија страница веќе има пристап до локација, клипиборд или известувања. Исклучено: управувањето е блокирано на страници со овие дозволи."
 }

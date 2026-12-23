@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Avrita leinki",
   "history.clear": "Rudda søgu",
-  "extensions.compat.feature.management": "Umsiting av øðrum víðkanum"
+  "extensions.compat.feature.management": "Umsiting av øðrum víðkanum",
+  "settings.allowInherited.title": "Loyv stýring, tá ið síðan hevur viðkvom loyvi",
+  "settings.allowInherited.description": "Tendra: agenturin kann framvegis stýra síðu, ið longu hevur loyvi til staðseting, klippiborð ella fráboðanir. Sløkt: stýring er blokerað á síðum við hesum loyvum."
 }

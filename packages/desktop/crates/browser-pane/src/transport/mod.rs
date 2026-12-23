@@ -208,6 +208,9 @@ pub(crate) struct Link {
     pub preview_chunk_budget: Arc<crate::preview::PreviewChunkBudget>,
     /// True when the host window settled on software presentation (`SoftwareCpu` / `SoftwareGpu`).
     pub software_frames: bool,
+    /// `Settings > Browser > Control pages that have site permissions`: passed to the engine as
+    /// `--allow-inherited-permissions` when it spawns.
+    pub allow_inherited_permissions: bool,
     /// Shared presentation mode (`frame::MODE_*`) inherited by surfaces recreated on `TabList` reconnect.
     pub cpu_pixels_mode: Arc<std::sync::atomic::AtomicU8>,
     #[cfg(target_os = "linux")]
@@ -540,6 +543,12 @@ pub(crate) fn wire_stream(
             tab_lifecycle: true,
             software_frames: link.software_frames,
             cpu_shm_version: crate::protocol::CPU_SHM_PROTOCOL_VERSION,
+        })
+        .ok();
+
+    raw_tx
+        .send(HostMsg::SetAllowInheritedPermissions {
+            allow: link.allow_inherited_permissions,
         })
         .ok();
 

@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Kopioi linkki",
   "history.clear": "Tyhjennä historia",
-  "extensions.compat.feature.management": "Muiden laajennusten hallinta"
+  "extensions.compat.feature.management": "Muiden laajennusten hallinta",
+  "settings.allowInherited.title": "Salli ohjaus, kun sivustolla on arkaluonteisia käyttöoikeuksia",
+  "settings.allowInherited.description": "Päällä: agentti voi yhä ohjata sivua, jonka sivustolla on jo sijainti-, leikepöytä- tai ilmoitusoikeus. Pois: ohjaus estetään sivustoilla, joille nämä oikeudet on myönnetty."
 }

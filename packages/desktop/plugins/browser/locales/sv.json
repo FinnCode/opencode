@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}} %",
   "link.copy": "Kopiera länk",
   "history.clear": "Rensa historik",
-  "extensions.compat.feature.management": "Hantera andra tillägg"
+  "extensions.compat.feature.management": "Hantera andra tillägg",
+  "settings.allowInherited.title": "Tillåt styrning när en webbplats har känsliga behörigheter",
+  "settings.allowInherited.description": "På: agenten kan fortfarande styra en sida vars webbplats redan har åtkomst till position, urklipp eller aviseringar. Av: styrning blockeras på webbplatser med dessa behörigheter."
 }

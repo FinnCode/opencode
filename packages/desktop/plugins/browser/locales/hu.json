@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Link másolása",
   "history.clear": "Előzmények törlése",
-  "extensions.compat.feature.management": "Más bővítmények kezelése"
+  "extensions.compat.feature.management": "Más bővítmények kezelése",
+  "settings.allowInherited.title": "Vezérlés engedélyezése, ha a webhely érzékeny engedélyekkel rendelkezik",
+  "settings.allowInherited.description": "Be: az ügynök továbbra is vezérelheti azt az oldalt, amelynek webhelye már hozzáfér a helyadatokhoz, a vágólaphoz vagy az értesítésekhez. Ki: az ilyen engedélyekkel rendelkező webhelyeken a vezérlés tiltott."
 }

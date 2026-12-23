@@ -3,13 +3,13 @@
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
-use opencode_kit::model::{SessionInfo, Transcript};
+use opencode_kit::model::{SessionInfo, Transcript, UsageTotals};
 use opencode_plugin_runtime::i18n::number as format_number;
 use opencode_plugin_runtime::ui_nodes::ring_icons;
-use opencode_plugin_spec::{NumberFormat, NumberNotation, NumberStyle};
+use opencode_plugin_spec::{NumberFormat, NumberNotation};
 use opencode_ui::odometer::odometer_end;
 use opencode_ui::virtual_key::with_prefixed_key;
-use rune::{Align, El, Side, TextStyle, Tx, el, icon, row, text};
+use rune::{Align, El, Side, TextStyle, Tx, col, el, icon, row, text};
 
 use crate::App;
 use crate::palette::Pal;
@@ -48,6 +48,8 @@ struct ContextUsage {
     reading: MeterReading,
     cost: f64,
     show_cost: bool,
+    /// Family cumulative token totals (input with cache, output with reasoning).
+    tokens: UsageTotals,
 }
 
 /// Single-pass per-frame snapshot of the native `context` usage ring's stamp and metrics,
@@ -73,8 +75,27 @@ pub(crate) fn context_snapshot(s: &App, sid: &str, t: Option<&Transcript>) -> Co
     let usage = context_usage(s, info, t);
     let open = rune::Tracked::untracked(&s.plugins).overlay.popover_open("context", "usage");
     let mut h = std::hash::DefaultHasher::new();
-    (3u8, info.id.as_str(), usage.reading, usage.cost.to_bits(), usage.show_cost, open).hash(&mut h);
+    (
+        3u8,
+        info.id.as_str(),
+        usage.reading,
+        usage.cost.to_bits(),
+        usage.show_cost,
+        usage.tokens.input(),
+        usage.tokens.output(),
+        usage.tokens.cache(),
+        open,
+    )
+        .hash(&mut h);
     ContextSnapshot { stamp: h.finish(), usage: Some(usage), open }
+}
+
+/// Cache share (reads plus writes) of the prompt-side total, the way the header reads it.
+fn cache_pct(t: UsageTotals) -> u64 {
+    if t.input() == 0 {
+        return 0;
+    }
+    ((t.cache() as f64 * 100.0) / t.input() as f64).round().min(100.0) as u64
 }
 
 fn context_usage(s: &App, info: &SessionInfo, t: Option<&Transcript>) -> ContextUsage {
@@ -133,7 +154,7 @@ fn context_usage(s: &App, info: &SessionInfo, t: Option<&Transcript>) -> Context
         true
     };
 
-    ContextUsage { reading, cost, show_cost }
+    ContextUsage { reading, cost, show_cost, tokens: s.session_family_tokens_untracked(&info.id) }
 }
 
 pub(super) fn context_button(
@@ -165,6 +186,8 @@ pub(super) fn context_button(
         usage.reading,
         usage.cost.to_bits(),
         usage.show_cost,
+        usage.tokens.input(),
+        usage.tokens.output(),
         crate::plugin_host::scope_epoch(crate::plugin_host::SurfaceScope::Header),
         rune::Tracked::untracked(&s.plugins).half("context").map(|h| h.epoch.get()),
     );
@@ -181,12 +204,13 @@ pub(super) fn context_button(
             } else {
                 plugin_message(s, "context", lang, "usage.toggle", "Toggle session context")
             };
-            let tokens_text = usage.reading.total().map(|total| {
-                format_number(total as f64, &NumberFormat { notation: Some(NumberNotation::Compact), ..Default::default() })
-            });
-            let cost_text = (usage.show_cost || !compact).then(|| {
-                format_number(usage.cost, &NumberFormat { style: Some(NumberStyle::Currency), ..Default::default() })
-            });
+            let compact_count = |n: u64| {
+                format_number(n as f64, &NumberFormat { notation: Some(NumberNotation::Compact), ..Default::default() })
+            };
+            let tokens_text = usage.reading.total().map(compact_count);
+            let in_text = compact_count(usage.tokens.input());
+            let out_text = compact_count(usage.tokens.output());
+            let show_tokens = usage.tokens.input() > 0 || usage.tokens.output() > 0;
             let mut spoken = label.as_ref().to_owned();
             if let Some(tok) = tokens_text.as_deref() {
                 spoken.push_str(", ");
@@ -195,9 +219,12 @@ pub(super) fn context_button(
                     spoken.push_str(&format!(", {pct}%"));
                 }
             }
-            if usage.show_cost && let Some(cost) = cost_text.as_deref() {
-                spoken.push_str(", ");
-                spoken.push_str(cost);
+            if show_tokens {
+                spoken.push_str(&format!(", \u{2191} {in_text}, \u{2193} {out_text} tokens"));
+                if usage.tokens.cache() > 0 && usage.tokens.input() > 0 {
+                    let pct = cache_pct(usage.tokens);
+                    spoken.push_str(&format!(", cache {pct}%"));
+                }
             }
 
             if compact {
@@ -224,7 +251,6 @@ pub(super) fn context_button(
                 return if scope.is_empty() { row().center_y().child(inner) } else { inner };
             }
 
-            let cost_text = cost_text.unwrap_or_default();
             // Count sits in a `button-v2`, which sets figures at one width (`button.css:21`).
             let metric_font = TextStyle::new(13.0, 440.0).lh(20.0).tracking(-0.04).features("\"tnum\"");
             // Light-mode `faint` drops to ~3.1:1 on white; lift metric digits to `muted` (`ui_nodes.rs:311`).
@@ -260,14 +286,57 @@ pub(super) fn context_button(
             };
             btn = btn.child(tokens_el);
 
-            if usage.show_cost {
-                let cost_val = (usage.cost * 100.0).round();
-                let cost_key = scoped(scope, &format!("header-cost-{sid}"));
-                let cost = odometer_end(cost_key, cost_text, cost_val, metric_font, faint_digit);
-                // A faint dot between the count and the cost.
-                let dot_font = TextStyle::new(13.0, 440.0).lh(20.0).tracking(-0.04);
-                let dot = text("\u{00b7}").font(dot_font).color(p.faint);
-                btn = btn.child(el().w(6.0).center().child(dot)).child(cost);
+            if show_tokens {
+                // Cumulative consumption stacked in the height of the old one-line reading:
+                // two 10 pt lines (lh 10 each = 20), centered with the context count, `tok`
+                // beside them centered on the button's midline.
+                let pair_font = TextStyle::new(10.0, 440.0).lh(10.0).tracking(-0.04).features("\"tnum\"");
+                let arrow_font = TextStyle::new(10.0, 440.0).lh(10.0);
+                // The unit keeps the normal reading size; only the two stacked lines shrink.
+                let unit_font = metric_font;
+                let line = |arrow: &'static str, value: u64, text_value: String, key: &str, suffix: Option<El>| {
+                    row()
+                        .key(scoped(scope, &format!("{key}-row-{sid}")))
+                        .center_y()
+                        .gap(1.0)
+                        .child(text(arrow).font(arrow_font).color(p.faint))
+                        .child(odometer_end(
+                            scoped(scope, &format!("{key}-{sid}")),
+                            text_value,
+                            value as f64,
+                            pair_font,
+                            faint_digit,
+                        ))
+                        .children(suffix)
+                };
+                // Cache share of the prompt-side total, shown after the output figure so the
+                // stacked `tok` block keeps its width.
+                let cache_suffix = (usage.tokens.cache() > 0 && usage.tokens.input() > 0).then(|| {
+                    el()
+                        .key(scoped(scope, &format!("header-tok-cache-{sid}")))
+                        .pl(4.0)
+                        .child(
+                            text(format!("\u{21bb}{}%", cache_pct(usage.tokens)))
+                                .font(pair_font)
+                                .color(p.faint),
+                        )
+                });
+                let pair = col()
+                    .key(scoped(scope, &format!("header-tok-pair-{sid}")))
+                    .gap(0.0)
+                    .child(line("\u{2191}", usage.tokens.input(), in_text, "header-tok-in", None))
+                    .child(line("\u{2193}", usage.tokens.output(), out_text, "header-tok-out", cache_suffix));
+                let unit = text("tok")
+                    .key(scoped(scope, &format!("header-tok-unit-{sid}")))
+                    .font(unit_font)
+                    .color(p.faint);
+                let block = row()
+                    .key(scoped(scope, &format!("header-tok-block-{sid}")))
+                    .center_y()
+                    .gap(4.0)
+                    .child(pair)
+                    .child(unit);
+                btn = btn.child(block);
             }
 
             let inner = row().key(scoped(scope, "session-header-context")).center_y().child(btn);

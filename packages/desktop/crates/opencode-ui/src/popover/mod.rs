@@ -143,6 +143,9 @@ impl List {
     pub fn option(&mut self, e: El, lit: bool) {
         self.0.option(e, lit);
     }
+    pub fn option_h(&mut self, e: El, lit: bool, h: f32) {
+        self.0.option_h(e, lit, h);
+    }
     pub fn option_lazy(&mut self, lit: bool, pin: bool, build: impl FnOnce() -> El) {
         self.0.option_lazy(lit, pin, build);
     }
@@ -313,6 +316,9 @@ pub struct Opt {
     pub checked: bool,
     pub lead: Option<El>,
     pub after: Vec<El>,
+    /// A description on its own line under the label, wrapped to the width the caller gives it.
+    /// The caller also sets the row's height to fit it.
+    pub below: Option<El>,
     pub trailing: Vec<El>,
     /// In a [`List`]: its sliding highlight lights the row, not the row's own fill.
     pub slides: bool,
@@ -336,7 +342,7 @@ impl Opt {
     }
 
     fn new_inner(key: String, label: String) -> Opt {
-        Opt { key, label, role: "menuitemradio", active: false, checked: false, lead: None, after: vec![], trailing: vec![], slides: false, danger: false, disabled: false, mark: None, medium: false, middle_split: None }
+        Opt { key, label, role: "menuitemradio", active: false, checked: false, lead: None, after: vec![], below: None, trailing: vec![], slides: false, danger: false, disabled: false, mark: None, medium: false, middle_split: None }
     }
     pub fn mark(mut self, r: Option<Range<usize>>) -> Opt { self.mark = r; self }
     pub fn medium(mut self, on: bool) -> Opt { self.medium = on; self }
@@ -349,6 +355,7 @@ impl Opt {
     pub fn checked(mut self, on: bool) -> Opt { self.checked = on; self }
     pub fn lead(mut self, e: El) -> Opt { self.lead = Some(e); self }
     pub fn after(mut self, e: El) -> Opt { self.after.push(e); self }
+    pub fn below(mut self, e: El) -> Opt { self.below = Some(e); self }
     pub fn trailing(mut self, e: El) -> Opt { self.trailing.push(e); self }
 }
 
@@ -416,10 +423,20 @@ fn begin_option_row(p: &Pal, look: Look, o: &mut Opt) -> El {
         .fill(lit(p, o.active && !o.slides && !o.disabled))
 }
 
-fn finish_option_row(p: &Pal, look: Look, r: El, o: Opt) -> El {
+fn finish_option_row(p: &Pal, look: Look, r: El, mut o: Opt) -> El {
     let ink = if o.danger { p.danger } else { p.text };
     let font = if o.medium { UI_MED } else { UI };
-    let words = if let Some(at) = o.middle_split.filter(|&at| at > 0 && at < o.label.len() && o.label.is_char_boundary(at)) {
+    let words = if let Some(below) = o.below.take() {
+        let label = match o.mark.filter(|r| r.end <= o.label.len() && o.label.is_char_boundary(r.start) && o.label.is_char_boundary(r.end)) {
+            Some(r) => rich(o.label, vec![Span::new(r.start, r.end).color(p.accent)]),
+            None => text(o.label),
+        };
+        col().key("words").grow(1.0).shrink().min_w(0.0).gap(2.0)
+            .child(row().key("label-line").w_full().gap(look.gap).center_y()
+                .child(label.key("label").font(font).color(ink).shrink().truncate_fade())
+                .children(o.after))
+            .child(below)
+    } else if let Some(at) = o.middle_split.filter(|&at| at > 0 && at < o.label.len() && o.label.is_char_boundary(at)) {
         // `session-identity-header.tsx:404-407` (`4d4a95a3239c`): `<bdi dir="ltr" class="flex min-w-0">` holding
         // `<span class="min-w-0 truncate">{parent}</span><span class="max-w-full shrink-0 truncate">{last}</span>`.
         // `El::truncate()` sets `flex_shrink = 1.0`, so leave `tail` un-shrunk (`flex_shrink = 0.0`, single line)

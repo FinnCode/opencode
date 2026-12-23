@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Copiază linkul",
   "history.clear": "Șterge istoricul",
-  "extensions.compat.feature.management": "Gestionarea altor extensii"
+  "extensions.compat.feature.management": "Gestionarea altor extensii",
+  "settings.allowInherited.title": "Permite controlul când site-ul are permisiuni sensibile",
+  "settings.allowInherited.description": "Pornit: agentul poate controla în continuare o pagină al cărei site are deja acces la locație, clipboard sau notificări. Oprit: controlul este blocat pe site-urile cu aceste permisiuni."
 }

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
+  "agents": {
+    "designer": {},
+    "explorer": {},
+    "fixer": {},
+    "observer": {},
+    "oracle": {},
+    "orchestrator": {}
+  },
+  "disabled_agents": [],
+  "preset": "default",
+  "presets": {
+    "default": {
+      "designer": {
+        "mcps": [],
+        "skills": []
+      },
+      "explorer": {
+        "mcps": [
+          "websearch",
+          "context7",
+          "gh_grep"
+        ],
+        "skills": []
+      },
+      "fixer": {
+        "mcps": [],
+        "skills": []
+      },
+      "observer": {
+        "mcps": [],
+        "skills": []
+      },
+      "oracle": {
+        "mcps": [],
+        "skills": [
+          "simplify"
+        ]
+      },
+      "orchestrator": {
+        "mcps": [
+          "*",
+          "!context7"
+        ],
+        "skills": [
+          "*"
+        ]
+      }
+    }
+  }
+}

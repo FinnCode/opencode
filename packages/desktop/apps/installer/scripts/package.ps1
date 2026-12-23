@@ -46,7 +46,7 @@
 # windows-<arch>-setup.
 param(
     [Parameter(Mandatory)] [string] $Out,
-    [ValidateSet('release', 'release-thin', 'dev')] [string] $Profile = 'release',
+    [ValidateSet('release', 'release-thin', 'release-quick', 'dev')] [string] $Profile = 'release',
     [ValidateSet('', 'x64', 'arm64')] [string] $Arch = '',
     [string] $Cargo = 'cargo',
     [string] $Payload = '',
@@ -71,9 +71,9 @@ if (-not $Arch) { $Arch = $hostArch }
 $cross = $Arch -ne $hostArch
 $triple = @{ x64 = 'x86_64-pc-windows-msvc'; arm64 = 'aarch64-pc-windows-msvc' }[$Arch]
 if ($cross) { $target = Join-Path $target $triple }
-$isRelease = $Profile -in @('release', 'release-thin')
-$profileDir = switch ($Profile) { 'release' { 'release' } 'release-thin' { 'release-thin' } default { 'debug' } }
-[string[]]$profileFlags = @(switch ($Profile) { 'release' { '--release' } 'release-thin' { '--profile', 'release-thin' } default { } })
+$isRelease = $Profile -in @('release', 'release-thin', 'release-quick')
+$profileDir = switch ($Profile) { 'release' { 'release' } 'release-thin' { 'release-thin' } 'release-quick' { 'release-quick' } default { 'debug' } }
+[string[]]$profileFlags = @(switch ($Profile) { 'release' { '--release' } 'release-thin' { '--profile', 'release-thin' } 'release-quick' { '--profile', 'release-quick' } default { } })
 $bin = Join-Path $target $profileDir
 [string[]]$flags = $profileFlags + @(if ($cross) { '--target', $triple })
 $stem = "OpenCode-Rune-$version-windows-$Arch"
@@ -242,10 +242,30 @@ if ($Payload) {
         & $js (Join-Path $root 'scripts/fetch-cli.mjs') --target "windows-$Arch" --dest $stage --channel $channel
         if ($LASTEXITCODE -ne 0) { throw 'fetching bundled opencode-cli failed' }
     }
-    $toastIcon = if ($channel -eq 'stable') { 'apps/desktop/assets/icon-prod/art-512.png' } else { 'apps/desktop/assets/icon-dev/art-512.png' }
+    $toastIcon = if ($channel -in @('stable', 'beta')) { 'apps/desktop/assets/icon-prod/art-512.png' } else { 'apps/desktop/assets/icon-dev/art-512.png' }
     Copy-Item (Join-Path $root $toastIcon) (Join-Path $stage 'notification-icon.png')
     Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE')
     Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') (Join-Path $stage 'THIRD_PARTY_NOTICES.md')
+    # The config bundle (models, agents, plugins, skills) the setup copies into the CLI's config
+    # directory on install (`apps/installer/src/install/config.rs`).
+    $configBundle = Join-Path $root 'apps/installer/bundle'
+    if (-not (Test-Path -LiteralPath $configBundle -PathType Container)) { throw "missing config bundle: $configBundle" }
+    Copy-Item -LiteralPath $configBundle -Destination (Join-Path $stage 'work-config') -Recurse
+    # The browser engine (OpenCode Work only): the setup installs it into the Work-specific engine
+    # folder on install (`apps/installer/src/install/engine.rs`), so the browser works on first
+    # launch without a download. `OPENCODE_WORK_ENGINE` names a built engine version folder
+    # (`.../<cef.rev>` holding `OpenCode Browser Engine/` and `trust`).
+    if ($env:OPENCODE_WORK_ENGINE) {
+        $engineSrc = (Resolve-Path -LiteralPath $env:OPENCODE_WORK_ENGINE).Path
+        $engineVer = Split-Path -Leaf $engineSrc
+        if (-not (Test-Path -LiteralPath (Join-Path $engineSrc 'OpenCode Browser Engine') -PathType Container)) {
+            throw "OPENCODE_WORK_ENGINE is not an engine version folder (missing 'OpenCode Browser Engine'): $engineSrc"
+        }
+        $engineDst = Join-Path $stage 'work-engine'
+        New-Item -ItemType Directory -Force $engineDst | Out-Null
+        Copy-Item -LiteralPath $engineSrc -Destination (Join-Path $engineDst $engineVer) -Recurse
+        Write-Host "staged browser engine $engineVer"
+    }
 
     if ($StageOnly) {
         if ($isRelease -and $symbols) {

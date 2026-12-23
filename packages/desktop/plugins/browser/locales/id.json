@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Salin tautan",
   "history.clear": "Hapus riwayat",
-  "extensions.compat.feature.management": "Mengelola ekstensi lain"
+  "extensions.compat.feature.management": "Mengelola ekstensi lain",
+  "settings.allowInherited.title": "Izinkan kontrol saat situs memiliki izin sensitif",
+  "settings.allowInherited.description": "Aktif, agen tetap dapat mengontrol halaman yang situsnya sudah memiliki akses lokasi, papan klip, atau notifikasi; nonaktif, kontrol diblokir pada situs yang diberi izin tersebut."
 }

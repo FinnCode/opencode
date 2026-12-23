@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Afrita tengil",
   "history.clear": "Hreinsa feril",
-  "extensions.compat.feature.management": "Stjórnun annarra viðbóta"
+  "extensions.compat.feature.management": "Stjórnun annarra viðbóta",
+  "settings.allowInherited.title": "Leyfa stjórnun þegar vefsvæði hefur viðkvæm leyfi",
+  "settings.allowInherited.description": "Kveikt: umboðsmaðurinn getur samt stjórnað síðu þar sem vefsvæðið hefur þegar aðgang að staðsetningu, klippiborði eða tilkynningum. Slökkt: stjórnun er lokuð á vefsvæðum með þessi leyfi."
 }

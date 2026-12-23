@@ -20,7 +20,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use cef::rc::Rc as _;
 use cef::{
@@ -35,11 +35,22 @@ use crate::wire::{ContextKind, PermissionKind, SitePermissionEntry, TabSnapshot}
 pub const INHERITED_PERMISSION_MSG: &str =
     "Controlled browser actions are blocked on this site because it holds a profile permission.";
 
+/// `Settings > Browser > Control pages that have site permissions`: when the person allows it,
+/// a controlled tab keeps working on a site that holds a profile clipboard-read, geolocation, or
+/// notification grant instead of being refused. Set once from `--allow-inherited-permissions`
+/// before any tab exists.
+static ALLOW_INHERITED: AtomicBool = AtomicBool::new(false);
+
+pub fn set_allow_inherited_permissions(allow: bool) {
+    ALLOW_INHERITED.store(allow, Ordering::Relaxed);
+}
+
 fn is_inherited_permission(kind: PermissionKind) -> bool {
-    matches!(
-        kind,
-        PermissionKind::ClipboardRead | PermissionKind::Location | PermissionKind::Notifications
-    )
+    !ALLOW_INHERITED.load(Ordering::Relaxed)
+        && matches!(
+            kind,
+            PermissionKind::ClipboardRead | PermissionKind::Location | PermissionKind::Notifications
+        )
 }
 
 enum OriginClass {

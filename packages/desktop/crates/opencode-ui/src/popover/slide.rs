@@ -29,7 +29,7 @@ pub fn jump() {
 
 /// The highlight under a list's rows, `fill`, at `y` in it, for the list filtered by `query`. A
 /// new query mounts a new one in place; under one query it slides.
-pub fn highlight(k: &Knobs, fill: Color, look: Look, y: f32, query: &str) -> El {
+pub fn highlight(k: &Knobs, fill: Color, look: Look, y: f32, h: f32, query: &str) -> El {
     let generation = SHOWN.with_borrow_mut(|(q, n)| {
         if q != query {
             *q = query.to_owned();
@@ -49,7 +49,7 @@ pub fn highlight(k: &Knobs, fill: Color, look: Look, y: f32, query: &str) -> El 
         with_u64_key("lit-", generation, |k| el().key(k))
             .absolute(0.0, 0.0)
             .w_full()
-            .h(look.row_h)
+            .h(h)
             .px(look.inset)
             .transition(rune::Transition::none())
             .live_offset(at.smooth(spring))

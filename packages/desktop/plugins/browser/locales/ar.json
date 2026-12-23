@@ -69,5 +69,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "نسخ الرابط",
   "history.clear": "مسح السجل",
-  "extensions.compat.feature.management": "إدارة الإضافات الأخرى"
+  "extensions.compat.feature.management": "إدارة الإضافات الأخرى",
+  "settings.allowInherited.title": "السماح بالتحكم عندما يملك الموقع أذونات حساسة",
+  "settings.allowInherited.description": "عند التشغيل، يظل بإمكان الوكيل التحكم في صفحة يملك موقعها إذن الموقع الجغرافي أو الحافظة أو الإشعارات؛ وعند الإيقاف يُمنع التحكم في المواقع الممنوحة هذه الأذونات."
 }

@@ -87,6 +87,34 @@ pub fn read_group<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, calls: &[Call]) -> E
     read_group_in(s, p, cx, calls, 0.0)
 }
 
+/// `[kind] summary` for a merged read row (summaries deduplicated, joined with `；`).
+fn read_group_intent(calls: &[Call]) -> Option<String> {
+    let mut kind: Option<&str> = None;
+    let mut parts: Vec<&str> = Vec::new();
+    for c in calls {
+        let Some(pres) = c.summary().presentation() else { continue };
+        if kind.is_none() {
+            kind = pres.kind.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        }
+        if let Some(summary) = pres.summary.as_deref().map(str::trim).filter(|s| !s.is_empty())
+            && !parts.contains(&summary)
+        {
+            parts.push(summary);
+        }
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let mut words = String::new();
+    if let Some(kind) = kind {
+        words.push('[');
+        words.push_str(kind);
+        words.push_str("] ");
+    }
+    words.push_str(&parts.join("；"));
+    Some(words)
+}
+
 #[inline(never)]
 fn format_read_group_list(p: &Pal, calls: &[Call]) -> (String, Vec<ColorSpan>, f32) {
     let (mut list, mut args) = (String::new(), Vec::new());
@@ -150,7 +178,15 @@ fn read_group_finish(row_el: El, code_act: Option<El>, open: bool) -> El {
 
 pub(crate) fn read_group_in<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, calls: &[Call], inset: f32) -> El {
     let Some(first) = calls.first() else { return col() };
-    let (list, args, needed_base) = format_read_group_list(p, calls);
+    let (mut list, mut args, mut needed_base) = format_read_group_list(p, calls);
+    // A merged read row has no per-call trigger of its own, so it takes the model-authored
+    // intent from its calls here (`[kind] summary`, distinct summaries joined by `；`).
+    if let Some(intent) = read_group_intent(calls) {
+        let title_w = rune::text::measure(opencode_i18n::t!("ui.tool.read"), &[], UI, None).0;
+        needed_base = title_w + 8.0 + rune::text::measure(&intent, &[], UI, None).0;
+        list = intent;
+        args = Vec::new();
+    }
     let code_act = shared_execute_code_action(s, p, cx.session, calls);
     let action_w = if code_act.is_some() { 26.0 } else { 0.0 };
     let pending = calls.iter().any(|c| busy(c.status, cx.live));
@@ -417,7 +453,7 @@ fn generic_trigger(name: &str, sum: &opencode_kit::model::ToolSummary) -> Trigge
         .custom()
         .map(|ci| ci.generic_args.iter().map(ToString::to_string).collect())
         .unwrap_or_default();
-    Trigger { title: opencode_i18n::t!("ui.basicTool.called", tool = name).into(), subtitle, args, ..Default::default() }
+    Trigger { title: name.to_owned().into(), generic: true, subtitle, args, ..Default::default() }
 }
 
 /// Any other tool, an MCP server's: "Called `tool`", the first of its description, query, URL,

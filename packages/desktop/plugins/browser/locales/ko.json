@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "링크 복사",
   "history.clear": "기록 지우기",
-  "extensions.compat.feature.management": "다른 확장 프로그램 관리"
+  "extensions.compat.feature.management": "다른 확장 프로그램 관리",
+  "settings.allowInherited.title": "사이트에 민감한 권한이 있어도 제어 허용",
+  "settings.allowInherited.description": "켜면 사이트가 이미 위치, 클립보드, 알림 권한을 가진 페이지도 에이전트가 제어할 수 있습니다. 끄면 이런 권한을 허용한 사이트에서는 제어가 차단됩니다."
 }

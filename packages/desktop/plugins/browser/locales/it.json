@@ -66,5 +66,7 @@
   "link.copy": "Copia link",
   "history.clear": "Cancella cronologia",
   "site.cookies.count.many": "{{count}} cookie in uso",
-  "extensions.compat.feature.management": "Gestione di altre estensioni"
+  "extensions.compat.feature.management": "Gestione di altre estensioni",
+  "settings.allowInherited.title": "Consenti il controllo quando il sito ha autorizzazioni sensibili",
+  "settings.allowInherited.description": "Attivo, l'agente può ancora controllare una pagina il cui sito ha già accesso a posizione, appunti o notifiche; disattivo, il controllo è bloccato sui siti con queste autorizzazioni."
 }

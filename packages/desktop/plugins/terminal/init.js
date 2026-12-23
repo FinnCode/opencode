@@ -119,6 +119,7 @@ module.exports = plugin.defineWindow((ctx) => {
     ctx.AddCommand({
         id: "toggle",
         title: I18n.T("command.toggle"),
+        description: I18n.T("command.toggle.description"),
         group: I18n.T("command.category.view"),
         section: "terminal",
         slash: { name: "terminal", after: "open" },

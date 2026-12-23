@@ -14,7 +14,9 @@
 //!    start (`install::first_start`).
 //! 6. "Launch OpenCode (Rune)" on the last page starts it.
 //!
-//! The browser engine isn't in the setup: the app downloads it in the background once it's idle
+//! The browser engine ships only in OpenCode Work builds: the setup installs the bundled engine
+//! into the Work-specific engine folder (`apps/installer/src/install/engine.rs`), so the browser
+//! works on first launch. Other builds download it in the background once idle
 //! (`browser_pane::prefetch`), into the engine folder every OpenCode (Rune) build shares.
 //!
 //! ```text

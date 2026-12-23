@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Salin pautan",
   "history.clear": "Kosongkan sejarah",
-  "extensions.compat.feature.management": "Mengurus sambungan lain"
+  "extensions.compat.feature.management": "Mengurus sambungan lain",
+  "settings.allowInherited.title": "Benarkan kawalan apabila tapak mempunyai kebenaran sensitif",
+  "settings.allowInherited.description": "Hidup: ejen masih boleh mengawal halaman yang tapaknya sudah mempunyai akses lokasi, papan keratan atau pemberitahuan. Mati: kawalan disekat pada tapak yang diberi kebenaran itu."
 }

@@ -300,6 +300,11 @@ impl EngineManager {
                 // No unused media-gate Allow outlives a change to the site's permissions.
                 self.tabs.values().for_each(|t| t.prompts.clear_media_gate_allows());
             }
+            HostMsg::SetAllowInheritedPermissions { allow } => {
+                crate::permissions::set_allow_inherited_permissions(allow);
+                // BFCache eviction and the grant checks are read live; a tab already refused
+                // stays refused until it navigates again.
+            }
             HostMsg::SyncSitePermissions { entries } => {
                 self.permissions.sync_profile_permissions(&entries);
                 self.tabs.values().for_each(|t| t.prompts.clear_media_gate_allows());

@@ -445,11 +445,15 @@ pub(in crate::tools) fn open_card_console<S: TimelineHost>(
         return (h.console)(s, p, args);
     }
     let (cmd, fold, retry_key) = match args.command {
-        Some((cmd, d, _)) => (
-            Some(cmd),
-            ConsoleFold::Command(CommandFold::new(crate::disclosure::springing(s), s.knobs(), d)),
-            d.open().then(|| hash_key(b'l', args.session, args.id)),
-        ),
+        Some((cmd, d, _)) => {
+            let mut fold = CommandFold::new(crate::disclosure::springing(s), s.knobs(), d);
+            fold.intent_w = crate::tools::trigger_inner::intent_subtitle_width(s, args.session, args.id);
+            (
+                Some(cmd),
+                ConsoleFold::Command(fold),
+                d.open().then(|| hash_key(b'l', args.session, args.id)),
+            )
+        }
         None => (None, ConsoleFold::Static, None),
     };
     let stack = if cmd.is_some() || !args.out.is_empty() {

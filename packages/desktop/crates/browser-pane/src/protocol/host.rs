@@ -209,6 +209,11 @@ define_type_tagged_serialize_enum! {
         },
         "reset_permission" => ResetPermission { origin: String, kind: PermissionKind },
         "sync_site_permissions" => SyncSitePermissions { entries: Vec<SitePermissionEntry> },
+        /// `Settings > Browser > Control pages that have site permissions`: when `allow` is true,
+        /// a controlled (`agent_driven`) `Default`-profile tab keeps working on a site that holds a
+        /// profile clipboard-read, geolocation, or notification grant instead of being refused.
+        /// Sent after `Hello` so an attached engine never runs with a stale value.
+        "set_allow_inherited_permissions" => SetAllowInheritedPermissions { allow: bool },
         "answer_auth" => AnswerAuth {
             tab_id: u64,
             id: u64,

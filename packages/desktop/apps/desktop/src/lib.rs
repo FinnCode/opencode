@@ -242,6 +242,7 @@ pub(crate) use opencode_platform::{askpass, telemetry, wall, wall_ms, web_fetch}
 #[macro_use]
 mod stdio;
 mod app;
+mod config_env;
 mod dialogs;
 mod exports;
 mod kernel;
@@ -523,6 +524,7 @@ pub fn run_native() {
         rune::handoff::shed_pca_compat_layers();
         rune::handoff::leave_install_folder();
     }
+    config_env::pin();
     // Before anything else starts: an update helper exits here before runtime/feature init.
     #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     updater::apply::run_if_asked();

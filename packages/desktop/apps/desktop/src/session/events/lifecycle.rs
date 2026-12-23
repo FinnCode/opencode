@@ -100,7 +100,8 @@ impl App {
         keep_data: bool,
     ) -> Heard {
         let ty = usage.event_type();
-        let usage_only = self.usage_updated(&usage.session_id, usage.cost_f64());
+        let tokens = usage.tokens;
+        let usage_only = self.usage_updated(&usage.session_id, usage.cost_f64(), tokens);
         let (session_id, raw_usage) = if keep_data {
             (Box::from(usage.session_id.as_str()), Some(Box::new(usage)))
         } else {
