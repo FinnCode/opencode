@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use opencode_kit::model::{SessionInfo, SharedStr};
+use opencode_kit::model::{SessionInfo, SharedStr, Tokens, UsageTotals};
 use rune::Tracked;
 
 use crate::catalog::{Catalog, CatalogEpochs, CostDelta, RowPush, THRESHOLD};
@@ -177,6 +177,39 @@ pub fn family_cost_linear(sessions: &[SessionInfo], id: &str) -> f64 {
     total
 }
 
+/// Sums `id`'s token totals across its family by linear scan (its own when `id` is a subagent),
+/// walking the list a level at a time like [`family_cost_linear`].
+pub fn family_tokens_linear(sessions: &[SessionInfo], id: &str) -> UsageTotals {
+    let Some(info) = sessions.iter().find(|s| s.id == id) else {
+        return UsageTotals::default();
+    };
+    if info.parent.is_some() {
+        return info.usage;
+    }
+    let mut total = info.usage;
+    let mut level: Vec<&str> = vec![id];
+    let mut next: Vec<&SessionInfo> = Vec::new();
+    let mut wide: HashSet<&str> = HashSet::new();
+    for _ in 0..32 {
+        wide.clear();
+        if level.len() > 8 {
+            wide.extend(level.iter().copied());
+        }
+        let member = |p: &str| if wide.is_empty() { level.contains(&p) } else { wide.contains(p) };
+        next.clear();
+        next.extend(sessions.iter().filter(|s| s.parent.as_deref().is_some_and(member)));
+        if next.is_empty() {
+            break;
+        }
+        for s in &next {
+            total = total.saturating_add(s.usage);
+        }
+        level.clear();
+        level.extend(next.iter().map(|s| s.id.as_str()));
+    }
+    total
+}
+
 /// Merges listed child subagent sessions into `sessions` and `recent_page`. Returns `true` only
 /// when `recent_page` or `sessions` changed; leaves `sessions` untouched (zero `Tracked` bumps,
 /// zero [`Catalog`] rebuilds) when every child matches its existing row on all fields.
@@ -243,7 +276,8 @@ pub fn apply_children_listed(
             lineage_changed |= reparented
                 || old.directory != first_info.directory
                 || old.project != first_info.project;
-            cost_changed |= old.cost.to_bits() != first_info.cost.to_bits();
+            cost_changed |= old.cost.to_bits() != first_info.cost.to_bits()
+                || old.usage != first_info.usage;
             first_info.id = old.id.clone();
             rows[idx] = first_info;
         }
@@ -268,7 +302,8 @@ pub fn apply_children_listed(
                     lineage_changed |= reparented
                         || old.directory != info.directory
                         || old.project != info.project;
-                    cost_changed |= old.cost.to_bits() != info.cost.to_bits();
+                    cost_changed |= old.cost.to_bits() != info.cost.to_bits()
+                        || old.usage != info.usage;
                     info.id = old.id.clone();
                     rows[idx] = info;
                 }
@@ -307,25 +342,31 @@ pub fn apply_children_listed(
     true
 }
 
-/// Applies a `session.usage.updated` cost delta in place, recording a cost-only bump and notifying
-/// `catalog` when present. Returns `true` if `sid`'s cost bits changed.
+/// Applies a `session.usage.updated` delta in place, recording a cost-only bump and notifying
+/// `catalog` when present. Returns `true` if `sid`'s cost or token totals changed.
 pub fn apply_usage_updated(
     sessions: &mut Tracked<Vec<SessionInfo>>,
     catalog: Option<&Catalog>,
     bumps: &SharedCostBumps,
     sid: &str,
     cost: Option<f64>,
+    tokens: Option<Tokens>,
 ) -> bool {
-    let Some(cost) = cost else { return false };
+    if cost.is_none() && tokens.is_none() {
+        return false;
+    }
     let Some(idx) = find_session_index(sessions, catalog, bumps, sid) else { return false };
-    let old_cost = Tracked::untracked(sessions)[idx].cost;
-    if old_cost.to_bits() == cost.to_bits() {
+    let old = Tracked::untracked(sessions)[idx].cost;
+    let cost = cost.unwrap_or(old);
+    let usage = tokens.map_or(Tracked::untracked(sessions)[idx].usage, UsageTotals::from_tokens);
+    if old.to_bits() == cost.to_bits() && Tracked::untracked(sessions)[idx].usage == usage {
         return false;
     }
     let id = Tracked::id(sessions);
     let before = Tracked::version(sessions);
     let before_cost_epoch = bumps.cost_version(id, before);
     sessions[idx].cost = cost;
+    sessions[idx].usage = usage;
     let after = Tracked::version(sessions);
     bumps.record_cost_only(id, before, after);
     if let Some(catalog) = catalog {
@@ -334,7 +375,7 @@ pub fn apply_usage_updated(
             sessions,
             CostDelta {
                 idx,
-                old_cost,
+                old_cost: old,
                 new_cost: cost,
                 before_ver: before,
                 before_cost_epoch,
@@ -358,6 +399,7 @@ pub fn session_info_eq(a: &SessionInfo, b: &SessionInfo) -> bool {
         updated,
         model,
         cost,
+        usage,
         idle,
         viewed,
         busy,
@@ -376,6 +418,7 @@ pub fn session_info_eq(a: &SessionInfo, b: &SessionInfo) -> bool {
         && *updated == b.updated
         && *model == b.model
         && cost.to_bits() == b.cost.to_bits()
+        && *usage == b.usage
         && *idle == b.idle
         && *viewed == b.viewed
         && *busy == b.busy

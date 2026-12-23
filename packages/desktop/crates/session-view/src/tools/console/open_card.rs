@@ -322,7 +322,11 @@ fn command_words<S: TimelineHost>(f: CommandFold, p: &Pal, id: &str, cmd: &str, 
 
 pub(in crate::tools) fn open_console<S: TimelineHost>(s: &S, p: &Pal, args: OpenConsoleArgs<'_>) -> El {
     let mut stack = col().key("bash-body").w_full();
-    let fold = args.command.map(|(_, d, _)| CommandFold::new(crate::disclosure::springing(s), s.knobs(), d));
+    let fold = args.command.map(|(_, d, _)| {
+        let mut f = CommandFold::new(crate::disclosure::springing(s), s.knobs(), d);
+        f.intent_w = super::super::trigger_inner::intent_subtitle_width(s, args.session, args.id);
+        f
+    });
     if let (Some((cmd, _, decorated)), Some(f)) = (args.command, fold) {
         // A shimmering Shell title has the ordinary label width. Its static
         // replacement uses a heavier font, so keep measuring that case.

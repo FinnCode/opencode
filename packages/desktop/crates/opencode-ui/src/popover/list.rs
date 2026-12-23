@@ -116,8 +116,8 @@ pub struct List {
     /// Total logical child count (mounted rows + skipped rows) for gap and spacer indexing.
     logical_count: usize,
     h: f32,
-    /// Where the lit row starts, for the sliding highlight.
-    lit: Option<f32>,
+    /// Where the lit row starts, and how tall it is, for the sliding highlight.
+    lit: Option<(f32, f32)>,
     under: Option<El>,
     /// The model dialog's list ([`List::stuck_headers`]).
     stuck: Option<Stuck>,
@@ -304,10 +304,16 @@ impl List {
 
     /// An option row made with [`super::Opt::slides`]; when `lit`, the highlight goes under it.
     pub fn option(&mut self, e: El, lit: bool) {
+        self.option_h(e, lit, self.look.row_h);
+    }
+
+    /// [`Self::option`] for a row `h` tall (matching the element's own height), keeping the
+    /// highlight and total list height exact.
+    pub fn option_h(&mut self, e: El, lit: bool, h: f32) {
         if lit {
-            self.lit = Some(self.next_top());
+            self.lit = Some((self.next_top(), h));
         }
-        self.row(e);
+        self.push(e, h);
     }
 
     /// Lazily builds an option row only when `lit`, `pin`, or intersecting the active
@@ -317,7 +323,7 @@ impl List {
         let top = self.next_top();
         let h = self.look.row_h;
         if lit {
-            self.lit = Some(top);
+            self.lit = Some((top, h));
         }
         if lit || pin || self.window.is_none_or(|w| w.contains(top, h)) {
             let e = build();
@@ -331,7 +337,7 @@ impl List {
     /// same `query`.
     pub fn slide(&mut self, k: &Knobs, p: &Pal, query: &str) {
         let fill = self.stuck.as_ref().map_or(p.row_active, |s| s.lit);
-        self.under = self.lit.map(|y| slide::highlight(k, fill, self.look, y, query));
+        self.under = self.lit.map(|(y, h)| slide::highlight(k, fill, self.look, y, h, query));
     }
 
     /// Anything else (an empty state), `h` tall.

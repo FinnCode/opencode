@@ -179,6 +179,7 @@ fn trigger_inner(p: &Pal, label: TriggerLabel<'_>, chevron: bool, open: bool, dr
     let has_trailing = effort.is_some() || speed.is_some();
     let mut current = crate::view::model_path(full, &name);
     let mut words = row().key("preset-trigger-words").shrink().min_w(0.0).gap(6.0).center_y();
+    words = words.child(crate::view::model_prefix(p));
     let name_el = crate::view::model_words(p, provider, &name, BUTTON, p.text);
     // Wrap without a gap so `words`'s 6 pt gap does not double `go_badge::BEFORE`.
     let name_el = if go {
@@ -231,7 +232,9 @@ pub fn trigger_label_w<S: PickerHost>(s: &S, measure: impl Fn(&str) -> f32) -> [
 }
 
 fn trigger_width(label: TriggerLabel<'_>, measure: &dyn Fn(&str) -> f32) -> [f32; 2] {
-    let mut w = crate::view::model_words_w(label.provider, &label.name, measure);
+    let mut w = crate::view::model_words_w(label.provider, &label.name, measure)
+        + crate::view::model_prefix_w()
+        + 6.0;
     if let Some(effort) = &label.effort {
         w += 6.0 + measure(effort);
     }

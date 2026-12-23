@@ -246,7 +246,7 @@ impl session_view::dock::DockHost for App {
             return Some(title.to_owned());
         }
         let agent = info.agent.trim();
-        (!agent.is_empty()).then(|| opencode_kit::model::capitalize(agent))
+        (!agent.is_empty()).then(|| opencode_pickers::agent_label(agent))
     }
     fn dock_auto_accept(&self, session: &str) -> bool {
         self.auto_accepts(session)

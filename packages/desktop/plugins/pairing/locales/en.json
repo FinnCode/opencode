@@ -1,5 +1,6 @@
 {
   "command.title": "Pair device",
+  "command.description": "Connect a phone, tablet, or another computer to this machine's OpenCode server",
   "title": "Pairing",
   "description": "Connect another device to this machine's OpenCode server.",
   "pair.title": "Pair a device",

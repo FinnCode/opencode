@@ -15,7 +15,7 @@ use crate::json::lenient::{StrictIgnored, StrictLenientStr, strict_map};
 use crate::model::intern::intern_model_parts_opt;
 use crate::model::{
     BrowserGrant, InternedDir, ModelRef, OptInternedStr, OptParentId, OptTimestamp, SessionCold,
-    SessionInfo, SessionOutcome, SharedStr, intern_agent_opt, intern_directory, intern_parent_opt,
+    SessionInfo, SessionOutcome, SharedStr, UsageTotals, intern_agent_opt, intern_directory, intern_parent_opt,
     intern_project,
 };
 
@@ -38,6 +38,62 @@ fn atom_f64_or_zero(a: &Atom<'_>) -> f64 {
         _ => 0.0,
     }
 }
+
+#[inline]
+fn atom_u64_lossy(a: &Atom<'_>) -> u64 {
+    match *a {
+        Atom::U64(v) => v,
+        Atom::I64(v) => u64::try_from(v).unwrap_or(0),
+        Atom::F64(v) if v.is_finite() && v > 0.0 => v as u64,
+        _ => 0,
+    }
+}
+
+#[derive(Default)]
+struct WireTokenCache {
+    read: u64,
+    write: u64,
+}
+
+map_visitor!('de, WireTokenCache, WireTokenCache::default(), |map| {
+    let mut out = WireTokenCache::default();
+    while let Some(k) = map.next_key::<KeyStr<'de>>()? {
+        match &*k {
+            "read" => out.read = atom_u64_lossy(&map.next_value::<Atom<'de>>()?),
+            "write" => out.write = atom_u64_lossy(&map.next_value::<Atom<'de>>()?),
+            _ => {
+                map.next_value::<IgnoredAny>()?;
+            }
+        }
+    }
+    Ok(out)
+});
+
+#[derive(Default)]
+struct WireTokens(UsageTotals);
+
+map_visitor!('de, WireTokens, WireTokens::default(), |map| {
+    let mut input = 0u64;
+    let mut output = 0u64;
+    let mut reasoning = 0u64;
+    let mut cache = WireTokenCache::default();
+    while let Some(k) = map.next_key::<KeyStr<'de>>()? {
+        match &*k {
+            "input" => input = atom_u64_lossy(&map.next_value::<Atom<'de>>()?),
+            "output" => output = atom_u64_lossy(&map.next_value::<Atom<'de>>()?),
+            "reasoning" => reasoning = atom_u64_lossy(&map.next_value::<Atom<'de>>()?),
+            "cache" => cache = map.next_value::<WireTokenCache>()?,
+            _ => {
+                map.next_value::<IgnoredAny>()?;
+            }
+        }
+    }
+    Ok(WireTokens(UsageTotals::from_parts(
+        input.saturating_add(cache.read).saturating_add(cache.write),
+        output.saturating_add(reasoning),
+        cache.read.saturating_add(cache.write),
+    )))
+});
 
 #[derive(Default)]
 struct WireLocation(InternedDir, Option<Box<str>>);
@@ -206,6 +262,7 @@ struct SessionFields {
     time: WireTime,
     model: Option<Arc<ModelRef>>,
     cost: f64,
+    usage: UsageTotals,
     agent: OptInternedStr,
     outcome: SessionOutcome,
     custom_outcome: Option<Box<str>>,
@@ -225,6 +282,7 @@ impl Default for SessionFields {
             time: WireTime::default(),
             model: None,
             cost: 0.0,
+            usage: UsageTotals::default(),
             agent: OptInternedStr::EMPTY,
             outcome: SessionOutcome::None,
             custom_outcome: None,
@@ -268,6 +326,9 @@ impl SessionFields {
             "cost" => {
                 self.cost = atom_f64_or_zero(&map.next_value::<Atom<'de>>()?);
             }
+            "tokens" => {
+                self.usage = map.next_value::<WireTokens>()?.0;
+            }
             "agent" => {
                 self.agent = map
                     .next_value::<Atom<'de>>()?
@@ -308,6 +369,7 @@ impl SessionFields {
             updated: self.time.updated,
             model: self.model,
             cost: self.cost,
+            usage: self.usage,
             idle: self.time.idle,
             viewed: self.time.viewed,
             busy: self.time.busy,

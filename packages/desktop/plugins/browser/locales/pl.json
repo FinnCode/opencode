@@ -67,5 +67,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Kopiuj link",
   "history.clear": "Wyczyść historię",
-  "extensions.compat.feature.management": "Zarządzanie innymi rozszerzeniami"
+  "extensions.compat.feature.management": "Zarządzanie innymi rozszerzeniami",
+  "settings.allowInherited.title": "Zezwalaj na sterowanie, gdy witryna ma wrażliwe uprawnienia",
+  "settings.allowInherited.description": "Włączone: agent nadal może sterować stroną, której witryna ma już dostęp do lokalizacji, schowka lub powiadomień. Wyłączone: sterowanie jest blokowane w witrynach z tymi uprawnieniami."
 }

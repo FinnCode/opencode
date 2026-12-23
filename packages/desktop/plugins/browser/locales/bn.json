@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "লিঙ্ক কপি করুন",
   "history.clear": "ইতিহাস মুছুন",
-  "extensions.compat.feature.management": "অন্যান্য এক্সটেনশন পরিচালনা"
+  "extensions.compat.feature.management": "অন্যান্য এক্সটেনশন পরিচালনা",
+  "settings.allowInherited.title": "সাইটে সংবেদনশীল অনুমতি থাকলেও নিয়ন্ত্রণ চালু রাখুন",
+  "settings.allowInherited.description": "চালু থাকলে সাইটে অবস্থান, ক্লিপবোর্ড বা বিজ্ঞপ্তির অনুমতি থাকলেও এজেন্ট পৃষ্ঠাটি নিয়ন্ত্রণ করতে পারে; বন্ধ থাকলে এসব অনুমতি দেওয়া সাইটে নিয়ন্ত্রণ নিষিদ্ধ থাকে।"
 }

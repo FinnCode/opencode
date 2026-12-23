@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Копирај везу",
   "history.clear": "Обриши историју",
-  "extensions.compat.feature.management": "Управљање другим додацима"
+  "extensions.compat.feature.management": "Управљање другим додацима",
+  "settings.allowInherited.title": "Дозволи управљање кад страница има осетљиве дозволе",
+  "settings.allowInherited.description": "Укључено: агент и даље може да управља страницом чија страница већ има приступ локацији, клипиборду или обавештењима. Искључено: управљање је блокирано на страницама са овим дозволама."
 }

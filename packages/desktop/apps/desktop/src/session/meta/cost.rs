@@ -7,11 +7,11 @@
 //! while a step or a subagent runs (`session::events`).
 
 use opencode_kit::client::Request;
-use opencode_kit::model::SessionInfo;
+use opencode_kit::model::{SessionInfo, Tokens, UsageTotals};
 pub(crate) use opencode_runtime::session_cost::session_info_eq;
 use opencode_runtime::session_cost::{
     BumpCounter, SharedCostBumps, apply_children_listed, apply_usage_updated, family_cost_linear,
-    find_session_index,
+    family_tokens_linear, find_session_index,
 };
 use rune::Tracked;
 
@@ -177,6 +177,13 @@ impl App {
         family_cost_linear(sessions, id)
     }
 
+    /// The session family's cumulative token totals (input with cache, output with reasoning),
+    /// read untracked like [`App::session_cost_untracked`]. Walks the family linearly; only the
+    /// header's active session reads it once per frame.
+    pub fn session_family_tokens_untracked(&self, id: &str) -> UsageTotals {
+        family_tokens_linear(Tracked::untracked(&self.sessions), id)
+    }
+
     /// Lists every direct subagent session of `id`, so its family's cost counts them.
     pub(crate) fn list_children(&self, id: &str) {
         if let Source::Live { requests: Some(r), .. } = &*self.source {
@@ -224,8 +231,8 @@ impl App {
     }
 
     /// `session.usage.updated`: a session's server total moved.
-    pub(crate) fn usage_updated(&mut self, sid: &str, cost: Option<f64>) -> bool {
-        if cost.is_none() {
+    pub(crate) fn usage_updated(&mut self, sid: &str, cost: Option<f64>, tokens: Option<Tokens>) -> bool {
+        if cost.is_none() && tokens.is_none() {
             return false;
         }
         let catalog = if Tracked::untracked(&self.sessions).len()
@@ -236,6 +243,6 @@ impl App {
             None
         };
         SHARED_COST_BUMPS
-            .with(|bumps| apply_usage_updated(&mut self.sessions, catalog, bumps, sid, cost))
+            .with(|bumps| apply_usage_updated(&mut self.sessions, catalog, bumps, sid, cost, tokens))
     }
 }

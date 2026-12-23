@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Kopjo lidhjen",
   "history.clear": "Pastro historikun",
-  "extensions.compat.feature.management": "Menaxhimi i shtesave të tjera"
+  "extensions.compat.feature.management": "Menaxhimi i shtesave të tjera",
+  "settings.allowInherited.title": "Lejo kontrollin kur faqja ka leje të ndjeshme",
+  "settings.allowInherited.description": "Aktiv: agjenti mund të kontrollojë ende një faqe, faqja e së cilës ka tashmë akses në vendndodhje, kujtesë ose njoftime. Joaktiv: kontrolli bllokohet në faqet me këto leje."
 }

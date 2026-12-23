@@ -1,6 +1,7 @@
 {
   "command.category": "Terminal",
   "command.toggle": "Toggle terminal",
+  "command.toggle.description": "Show or hide the integrated terminal dock for this session's workspace",
   "command.new": "New terminal",
   "command.new.description": "Create a new terminal tab",
   "location.open": "Open in terminal",

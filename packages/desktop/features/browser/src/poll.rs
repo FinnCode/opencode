@@ -706,6 +706,9 @@ fn poll_browser_inner(app: &mut dyn BrowserRpcHost, now: Instant, frame_clock_bi
             app.browser_mut().host.remember_site_permissions(store);
         }
     }
+    // `Settings > Browser > Control pages that have site permissions` reaches the engine live.
+    let allow_inherited = super::poll_fast::allow_inherited_permissions(&*app);
+    app.browser_mut().host.set_allow_inherited_permissions(allow_inherited);
     let hard_hidden = is_browser_hard_hidden(&*app);
     let (side_open, bottom_open) = (app.side_open(), app.bottom_open());
     // Keep keyboard focus on the routed session's active browser tab when its pane is open.

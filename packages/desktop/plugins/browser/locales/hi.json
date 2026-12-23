@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "लिंक कॉपी करें",
   "history.clear": "इतिहास साफ़ करें",
-  "extensions.compat.feature.management": "अन्य एक्सटेंशन प्रबंधित करना"
+  "extensions.compat.feature.management": "अन्य एक्सटेंशन प्रबंधित करना",
+  "settings.allowInherited.title": "साइट के पास संवेदनशील अनुमतियाँ हों तो नियंत्रण की अनुमति दें",
+  "settings.allowInherited.description": "चालू होने पर, एजेंट ऐसे पेज को भी नियंत्रित कर सकता है जिसकी साइट को पहले से स्थान, क्लिपबोर्ड या सूचना की अनुमति है; बंद होने पर इन अनुमतियों वाली साइटों पर नियंत्रण अवरुद्ध रहता है।"
 }

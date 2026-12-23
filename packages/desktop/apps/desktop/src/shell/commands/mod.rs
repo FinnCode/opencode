@@ -293,6 +293,7 @@ pub fn register_shell_commands(b: &mut KernelBuilder<App>) {
     // `session.new` has no keybind of its own; it runs `tab.new` (`use-session-commands.tsx:446-451`).
     b.add_command(
         CommandEntry::<App>::from_key("session.new", opencode_i18n::key!("command.session.new"), order::NEW, |s, tx| s.new_session(tx))
+            .describe(opencode_i18n::key!("command.session.new.description"))
             .slash("new")
             .section("session"),
     );

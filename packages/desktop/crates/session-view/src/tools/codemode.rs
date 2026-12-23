@@ -15,7 +15,7 @@ use opencode_ui::virtual_key::{with_prefixed_key, with_u64_key};
 use rune::{ColorSpan, El, TextStyle, col, el, row, text};
 use serde_json::Value;
 
-use super::lists::read_args_summary;
+use super::lists::{read_args_summary, read_intent_args};
 use super::{Call, Ctx, Display, Press, Trigger, body, file_name, still, trigger};
 use crate::TimelineHost;
 use crate::activity::{BADGE_PX, micro_badge, whisper_tint};
@@ -76,6 +76,17 @@ pub fn namespace_chip(p: &Pal, name: &str) -> El {
         .help_above()
 }
 
+/// The text a Code Mode inner row shows after `Called`: the model-authored intent when the
+/// `tool-summary` plugin supplied one, otherwise the raw namespaced tool name. A namespaced inner
+/// tool (`browser.navigate`) reads as machine output, so an intent wins whenever it is present.
+fn called_label<'a>(sum: &'a opencode_kit::model::ToolSummary, tool_name: &'a str) -> &'a str {
+    sum.presentation()
+        .and_then(|p| p.summary.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(tool_name)
+}
+
 /// Expanded `Called` row chip: borderless whisper-tint monospace pill styling `namespace` in
 /// `p.muted`, `.` in `p.faint`, and `method` in `p.text`.
 fn called_chip(p: &Pal, name: &str) -> El {
@@ -113,10 +124,13 @@ fn script_tool_impl<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let tag = failed.then(|| (opencode_i18n::t!("ui.toolErrorCard.failed").to_owned(), true));
     let view_code = (has_code && *c.status != ToolStatus::Pending)
         .then(|| super::execute::view_code_button::<S>(p, cx.session, c.id).ml(4.0));
+    // An intent replaces the subtitle, so keep the script's summary beside it on the right.
+    let args = if super::trigger_inner::intent_subtitle(c).is_some() { summary.clone().into_iter().collect() } else { Vec::new() };
     let t = Trigger {
         title: opencode_i18n::t!("ui.timeline.script.title").into(),
         compact: true,
         subtitle: summary,
+        args,
         tag,
         ..Default::default()
     };
@@ -219,8 +233,9 @@ pub(crate) fn mcp_min_width(
     )
     .0;
     let pad = 2.0 * BADGE_PX;
-    let chip_w = if split_tool_namespace(tool_name).is_some() {
-        rune::text::measure(tool_name, &[], CHIP_FONT, None).0 + pad + 6.0
+    let label = called_label(sum, tool_name);
+    let chip_w = if split_tool_namespace(tool_name).is_some() || label != tool_name {
+        rune::text::measure(label, &[], CHIP_FONT, None).0 + pad + 6.0
     } else {
         0.0
     };
@@ -281,11 +296,13 @@ fn mcp_trigger_button_face(p: &Pal, c: &Call, d: Display, expandable: bool, titl
         .min_w(0.0)
         .child_exit(rune::Transition::none())
         .child(title);
-    if split_tool_namespace(c.name).is_some() {
-        words = words.child(called_chip(p, c.name));
+    if split_tool_namespace(c.name).is_some() || called_label(sum, c.name) != c.name {
+        words = words.child(called_chip(p, called_label(sum, c.name)));
     }
     let show_inline = !(expandable && d.open());
-    let mut label = expandable.then(|| format!("{} {}", opencode_i18n::t!("ui.timeline.codemode.called"), c.name));
+    let mut label = expandable.then(|| {
+        format!("{} {}", opencode_i18n::t!("ui.timeline.codemode.called"), called_label(sum, c.name))
+    });
     if let Some(ci) = ci.filter(|ci| arg_count > 0 && (show_inline || (expandable && !ci.mcp_args.is_empty()))) {
         // Build the entire `(k1: v1, k2: v2, ...)` preview as one styled text run so earlier
         // arguments stay intact and truncation/fade occurs only once at the far right edge
@@ -687,10 +704,14 @@ pub fn codemode_llm_tool<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> 
 
 fn codemode_llm_tool_impl<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let d = Display::of(s, cx, c, false);
+    let subtitle = c.summary().llm_subtitle().map(str::to_owned);
+    // An intent replaces the subtitle, so keep the model name beside it on the right.
+    let args = if super::trigger_inner::intent_subtitle(c).is_some() { subtitle.clone().into_iter().collect() } else { Vec::new() };
     let t = Trigger {
         title: opencode_i18n::t!("ui.timeline.codemode.modelCall").into(),
         compact: true,
-        subtitle: c.summary().llm_subtitle().map(str::to_owned),
+        subtitle,
+        args,
         ..Default::default()
     };
     still(trigger(s, p, cx, c, d, t, Press::None, None))
@@ -708,11 +729,17 @@ pub fn repeated_read_tool<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) ->
 fn repeated_read_tool_impl<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let d = Display::of(s, cx, c, false);
     let sum = c.summary();
+    let name = sum.input.path().map(|x| file_name(x).to_owned());
+    let args = if super::trigger_inner::intent_subtitle(c).is_some() {
+        read_intent_args(c, sum, name.as_deref())
+    } else {
+        read_args_summary(sum)
+    };
     let t = Trigger {
         title: opencode_i18n::t!("ui.tool.read").into(),
         compact: true,
-        subtitle: sum.input.path().map(|x| file_name(x).to_owned()),
-        args: read_args_summary(sum),
+        subtitle: name,
+        args,
         ..Default::default()
     };
     still(trigger(s, p, cx, c, d, t, Press::None, None))

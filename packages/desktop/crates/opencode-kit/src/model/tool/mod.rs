@@ -58,7 +58,9 @@ pub(crate) struct ToolPayloadInner {
 }
 
 #[cfg(target_pointer_width = "64")]
-const _: () = assert!(std::mem::size_of::<ToolPayloadInner>() <= 192);
+// 200 = 192 + one pointer for the optional model-authored presentation hints on ToolSummary
+// (only rows whose metadata carries `summary`/`kind`/`group`/`gkind` allocate the boxed payload).
+const _: () = assert!(std::mem::size_of::<ToolPayloadInner>() <= 200);
 
 impl ToolPayloadInner {
     #[inline]

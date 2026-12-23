@@ -1857,6 +1857,7 @@ dependencies = [
 name = "opencode-rune-setup"
 version = "0.0.1"
 dependencies = [
+ "serde_json",
  "tar-zst",
  "win-install",
  "windows-sys 0.61.2",

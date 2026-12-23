@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Холбоосыг хуулах",
   "history.clear": "Түүхийг цэвэрлэх",
-  "extensions.compat.feature.management": "Бусад өргөтгөлүүдийг удирдах"
+  "extensions.compat.feature.management": "Бусад өргөтгөлүүдийг удирдах",
+  "settings.allowInherited.title": "Сайтад мэдрэмтгий зөвшөөрөл байвал удирдахыг зөвшөөр",
+  "settings.allowInherited.description": "Асаалттай: сайтад байршил, санах ой эсвэл мэдэгдлийн зөвшөөрөл байсан ч агент хуудсыг удирдаж чадна. Унтраалттай: эдгээр зөвшөөрөл бүхий сайтад удирдахыг хориглоно."
 }

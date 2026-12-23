@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "አገናኝ ቅዳ",
   "history.clear": "ታሪክን አጽዳ",
-  "extensions.compat.feature.management": "ሌሎች ቅጥያዎችን ማስተዳደር"
+  "extensions.compat.feature.management": "ሌሎች ቅጥያዎችን ማስተዳደር",
+  "settings.allowInherited.title": "ጣቢያ ሚስጥራዊ ፈቃዶች ሲኖረው መቆጣጠር ይፈቀድ",
+  "settings.allowInherited.description": "በነቃ ጊዜ ጣቢያው የአካባቢ፣ የቅዳሚ ወይም የማሳወቂያ ፈቃድ ቢኖረውም ወኪሉ ገጹን መቆጣጠር ይችላል፤ በጠፋ ጊዜ እነዚህ ፈቃዶች በተሰጡባቸው ጣቢያዎች ላይ መቆጣጠር ይከለከላል።"
 }

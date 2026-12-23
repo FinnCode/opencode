@@ -3,7 +3,7 @@ use std::num::NonZeroU64;
 use super::{
     BIT_BG_PLACEHOLDER, BIT_FROM_EXECUTE, BIT_HAS_CLEAN_OUTPUT, BIT_HAS_RAN, BIT_OUTPUT_HAS_URLS,
     BIT_WIRE_RAN, BIT_SCRIPT_ERROR, BIT_MCP_APP, CountKind, ExecuteFilesMeta, FileChangeStatus, InputScanResult, JobIdField,
-    JobIdState, KnownStatus, MetaDetail, MetaFields, SummaryBits, ToolFileSummary, ToolSummary,
+    JobIdState, KnownStatus, MetaDetail, MetaFields, SummaryBits, ToolFileSummary, ToolPresentation, ToolSummary,
 };
 use crate::model::tool::output_scan::OutputFacts;
 
@@ -22,10 +22,25 @@ pub(crate) struct MetaSummaryBuilder {
     pub(crate) from_execute: bool,
     pub(crate) mcp_app: bool,
     pub(crate) script_error: bool,
+    /// Lazily allocated on the first `summary`/`kind`/`group`/`gkind` member.
+    pub(crate) presentation: Option<Box<ToolPresentation>>,
     pub(crate) f: MetaFields,
 }
 
 impl MetaSummaryBuilder {
+    pub(crate) fn set_presentation(
+        &mut self,
+        value: Option<Box<str>>,
+        slot: fn(&mut ToolPresentation) -> &mut Option<Box<str>>,
+    ) {
+        let Some(value) = value else { return };
+        let p = self.presentation.get_or_insert_with(Default::default);
+        let target = slot(p);
+        if target.is_none() {
+            *target = Some(value);
+        }
+    }
+
     pub(crate) fn with_wire(error: Option<Box<str>>, ran: Option<i64>) -> Self {
         Self {
             ran,
@@ -58,6 +73,7 @@ impl MetaSummaryBuilder {
         const FILES: u32 = 1 << 14;
         const EXEC: u32 = 1 << 15;
 
+        let presentation = self.presentation;
         let mut f = self.f;
         let b = |on: bool, bit: u32| if on { bit } else { 0 };
         let m = b(f.error.is_some(), ERR)
@@ -161,6 +177,7 @@ impl MetaSummaryBuilder {
             metadata_hash,
             ran_raw,
             meta,
+            presentation,
             shell_message: self.shell_message,
             timeout: self.timeout,
             interrupted: self.interrupted,

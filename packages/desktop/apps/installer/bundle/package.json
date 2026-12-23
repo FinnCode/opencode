@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@opencode-ai/plugin": "1.4.3",
+    "oh-my-opencode-slim": "^3.0.6"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "^2.2.5"
+  }
+}

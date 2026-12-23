@@ -1,7 +1,7 @@
 //! The pickers on screen: the toolbar's triggers, the open menu, and the layer a host mounts
 //! over its window ([`layer`]). The model picker is a dialog of its own ([`super::dialog`]).
 
-use opencode_kit::model::{ModelRef, capitalize, effort_label, is_default_effort};
+use opencode_kit::model::{ModelRef, effort_label, is_default_effort};
 use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
 use opencode_ui::popover::{self as pop, MENU, Opt};
@@ -47,11 +47,43 @@ pub fn layer<S: PickerHost>(s: &S, p: &Pal) -> Vec<El> {
 const BUTTON: rune::TextStyle = UI.lh(20.0).features("\"tnum\"");
 /// The model button's names once ⌘⇧K › Composer chrome is tuned: [`BUTTON`] less `tnum`.
 const NAME: rune::TextStyle = UI.lh(20.0);
+/// The model button's `模型:` chip text: a small tag beside the name, on the same 20 pt line box.
+pub(crate) const MODEL_PREFIX: rune::TextStyle = rune::TextStyle::new(11.0, 530.0).lh(20.0);
+/// Side padding of the `模型:` chip.
+const PREFIX_PAD_X: f32 = 5.0;
+/// A picker option's explanation after its label: smaller and faint.
+const NOTE: rune::TextStyle = rune::TextStyle::new(11.0, 440.0).lh(15.0);
 /// Badge inside the model trigger (`packages/ui/src/data-display/badge/badge.css`, `opencode#66845`).
 pub const TRIGGER_BADGE: rune::TextStyle = rune::TextStyle::new(11.0, 530.0)
     .lh(14.0)
     .tracking(0.05)
     .features("\"tnum\"");
+
+/// The `模型:` chip that heads the model button: a small dark block behind the word alone, 20 pt tall
+/// to sit centred on the line, 5 pt of padding either side, a 4 pt radius.
+pub(crate) fn model_prefix(p: &Pal) -> El {
+    row()
+        .key("model-prefix")
+        .shrink()
+        .h(20.0)
+        .px(PREFIX_PAD_X)
+        .center()
+        .radius(4.0)
+        .fill(p.hover)
+        .child(
+            text(opencode_i18n::t!("rune.picker.modelPrefix"))
+                .key("model-prefix-text")
+                .font(MODEL_PREFIX)
+                .color(p.muted)
+                .shrink(),
+        )
+}
+
+/// Rendered width of [`model_prefix`], for a trigger's measured label.
+pub(crate) fn model_prefix_w() -> f32 {
+    rune::text::measure(opencode_i18n::t!("rune.picker.modelPrefix"), &[], MODEL_PREFIX, None).0
+        + 2.0 * PREFIX_PAD_X
+}
 
 /// Formats a remaining budget for the model trigger (`packages/app/src/usage/format.ts`,
 /// `opencode#66845`): `auto` drops cents on whole amounts; a sliver below a cent reads `<$0.01`.
@@ -159,6 +191,15 @@ fn model_trigger_button(knobs: &rune_knobs::Knobs, p: &Pal, parts: ModelTriggerP
         NAME
     };
     let label = model_words(p, provider.filter(|_| path == 0), model, font, p.muted);
+    let prefix = model_prefix(p);
+    let label = row()
+        .key("model-words")
+        .shrink()
+        .min_w(0.0)
+        .center_y()
+        .gap(4.0)
+        .child(prefix)
+        .child(label);
     let label = match super::provider_box::glyph(
         p,
         look,
@@ -338,7 +379,7 @@ pub fn model_label_w(
     measure: impl Fn(&str) -> f32,
 ) -> [f32; 2] {
     let (look, path) = chrome(k);
-    let words = model_words_w(provider.filter(|_| path == 0), model, &measure);
+    let words = model_words_w(provider.filter(|_| path == 0), model, &measure) + model_prefix_w() + 4.0;
     let mark = match look {
         _ if !super::provider_box::shows(look, &m.provider, &m.id) => 0.0,
         Look::Bare => super::provider_box::BARE + 4.0,
@@ -490,7 +531,7 @@ pub fn triggers<S: PickerHost>(s: &S, p: &Pal) -> Vec<El> {
             s,
             p,
             Kind::Agent,
-            &capitalize(&selected.agent),
+            &crate::agent_label(&selected.agent),
             p.muted,
             true,
         ));
@@ -597,6 +638,7 @@ fn picker_menu_width(kind: Kind, items: &[Item]) -> f32 {
     let mut h = DefaultHasher::new();
     for item in items {
         item.label.hash(&mut h);
+        item.note.hash(&mut h);
     }
     let scale = opencode_ui::scroller::device_scale();
     let key = PickerWidthKey {
@@ -625,8 +667,19 @@ fn picker_menu_width(kind: Kind, items: &[Item]) -> f32 {
     let width = match kind {
         Kind::Project => 240.0,
         // `fitMenuToOptions` (`packages/app/src/composer/editor/editor.tsx`, opencode#60026): the
-        // agent menu is as wide as its longest option, with 24 pt before the check.
-        Kind::Agent => hug(24.0),
+        // agent menu is as wide as its longest option, with 24 pt before the check. An option's
+        // explanation rides after its label, so it counts too, up to a readable cap.
+        Kind::Agent => {
+            let label = items
+                .iter()
+                .map(|i| rune::text::measure(&i.label, &[], opencode_ui::style::UI, None).0)
+                .fold(0.0, f32::max);
+            let note = items
+                .iter()
+                .map(|i| if i.note.is_empty() { 0.0 } else { rune::text::measure(&i.note, &[], NOTE, None).0 })
+                .fold(0.0, f32::max);
+            (label.max(note) + 24.0 + pop::SLOT + MENU.pad_l + MENU.pad_r + 2.0 * MENU.inset).min(520.0)
+        }
         // `min-width: 160px` (`packages/ui/src/navigation/menu/menu.css`), wider for a longer option.
         Kind::Effort | Kind::Speed | Kind::Model => hug(MENU.gap).max(160.0),
     };
@@ -634,9 +687,24 @@ fn picker_menu_width(kind: Kind, items: &[Item]) -> f32 {
     width
 }
 
+/// Width an agent option's note wraps at: the menu's inner width less both paddings and the
+/// check slot, so every row wraps at the same place whether or not it is the current choice.
+fn note_text_width(menu_w: f32) -> f32 {
+    (menu_w - 2.0 * MENU.inset - MENU.pad_l - MENU.pad_r - pop::SLOT - MENU.gap).max(80.0)
+}
+
+/// Height of an agent option with a note under its label: the 16 pt label line, a 2 pt gap, the
+/// wrapped note, and 6 pt of vertical padding, never shorter than the standard row.
+fn agent_note_row_h(menu_w: f32, item: &Item) -> f32 {
+    let note_h = rune::text::measure(&item.note, &[], NOTE, Some(note_text_width(menu_w))).1;
+    (12.0 + 16.0 + 2.0 + note_h.ceil()).max(MENU.row_h_for_pointer())
+}
+
 #[inline(never)]
 fn picker_item_opt(
     p: &Pal,
+    kind: Kind,
+    menu_w: f32,
     is_add: bool,
     item: &Item,
     is_active: bool,
@@ -668,6 +736,29 @@ fn picker_item_opt(
         o = o.slides();
         if let Some(lead) = lead {
             o = o.lead(lead);
+        }
+    }
+    if !item.note.is_empty() {
+        if kind == Kind::Agent {
+            // Agent explanations sit on their own line under the label and wrap, so the label
+            // is never shrunk or truncated by a long description.
+            o = o.below(
+                text(item.note.clone())
+                    .key("note")
+                    .font(NOTE)
+                    .color(p.faint)
+                    .w(note_text_width(menu_w))
+                    .wrap(),
+            );
+        } else {
+            o = o.after(
+                text(item.note.clone())
+                    .key("note")
+                    .font(NOTE)
+                    .color(p.faint)
+                    .shrink()
+                    .truncate_fade(),
+            );
         }
     }
     o
@@ -745,7 +836,8 @@ mod picker_ops {
 fn picker_inner(s: &dyn picker_ops::PickerOps, p: &Pal) -> El {
     let Some(kind) = s.pickers().open() else { return el(); };
     let (active, selected, items) = (s.picker_active(), s.picker_current(kind), s.picker_items());
-    let menu = s.surface(p, kind).w(picker_menu_width(kind, &items)).focusable(true).tab_index(-1).no_focus_ring();
+    let menu_w = picker_menu_width(kind, &items);
+    let menu = s.surface(p, kind).w(menu_w).focusable(true).tab_index(-1).no_focus_ring();
     let (mut list, mut footer, mut group) = (pop::List::new("picker-options", MENU), None, "");
     for item in &items {
         let is_add = kind == Kind::Project && item.key == ADD_PROJECT_KEY;
@@ -756,9 +848,20 @@ fn picker_inner(s: &dyn picker_ops::PickerOps, p: &Pal) -> El {
         }
         let is_active = active.as_deref() == Some(item.key.as_str());
         let lead = (!is_add && kind == Kind::Project).then(|| s.project_lead(p, &item.key, &item.label)).flatten();
-        let o = picker_item_opt(p, is_add, item, is_active, &selected, lead);
+        let o = picker_item_opt(p, kind, menu_w, is_add, item, is_active, &selected, lead);
+        let note_h = (kind == Kind::Agent && !item.note.is_empty()).then(|| agent_note_row_h(menu_w, item));
         let row = s.option(p, o, item.key.clone()).focusable(true).tab_index(-1).no_focus_ring();
-        if is_add { footer = Some(row); } else { list.option(row, is_active); }
+        let row = match note_h {
+            Some(h) => row.h(h),
+            None => row,
+        };
+        if is_add {
+            footer = Some(row);
+        } else if let Some(h) = note_h {
+            list.option_h(row, is_active, h);
+        } else {
+            list.option(row, is_active);
+        }
     }
     finish_picker_menu(s.knobs(), p, kind, &s.pickers().search.text, menu, list, footer)
 }

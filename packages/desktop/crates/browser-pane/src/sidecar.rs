@@ -290,6 +290,7 @@ impl BrowserHost {
             profile_permissions: self.site_permissions.list().to_vec(),
             preview_chunk_budget: self.preview_chunk_budget.clone(),
             software_frames: self.prefers_software_frames(),
+            allow_inherited_permissions: self.allow_inherited_permissions,
             cpu_pixels_mode: self.cpu_pixels_mode.clone(),
             #[cfg(target_os = "linux")]
             dmabuf_pools: self.dmabuf_pools.clone(),

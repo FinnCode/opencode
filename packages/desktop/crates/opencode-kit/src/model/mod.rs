@@ -154,7 +154,7 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    pub(super) fn parse(v: &Value) -> Tokens {
+    pub fn parse(v: &Value) -> Tokens {
         let n = |v: &Value| v.as_u64().unwrap_or(0);
         Tokens {
             input: n(&v["input"]),
@@ -167,6 +167,67 @@ impl Tokens {
 
     /// Tokens in the context window for this step (`packages/schema/src/token-usage.ts:16-18`).
     pub fn context(&self) -> u64 { self.input + self.cache_read + self.cache_write + self.output + self.reasoning }
+}
+
+/// Cumulative session token totals shown in the header: prompt-side input (`input` plus cache
+/// reads and writes), completion-side output (`output` plus `reasoning`), and the cache share
+/// already counted inside `input`.
+///
+/// Packed into 16 bytes (three 42-bit counters, saturating around 4.4 trillion tokens each) so
+/// [`SessionInfo`](super::SessionInfo) keeps its inline size lock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct UsageTotals {
+    lo: u64,
+    hi: u64,
+}
+
+const USAGE_BITS: u32 = 42;
+const USAGE_MASK: u64 = (1 << USAGE_BITS) - 1;
+/// The visible high half of `output` carried in `lo`, and the low half of `cache` in `hi`.
+const USAGE_HI: u32 = 64 - USAGE_BITS;
+
+impl UsageTotals {
+    fn clamp(v: u64) -> u64 {
+        v.min(USAGE_MASK)
+    }
+
+    pub fn from_parts(input: u64, output: u64, cache: u64) -> Self {
+        let input = Self::clamp(input);
+        let output = Self::clamp(output);
+        let cache = Self::clamp(cache);
+        Self {
+            lo: input | (output << USAGE_BITS),
+            hi: (output >> USAGE_HI) | (cache << (USAGE_BITS * 2 - 64)),
+        }
+    }
+
+    pub fn from_tokens(t: Tokens) -> Self {
+        Self::from_parts(
+            t.input.saturating_add(t.cache_read).saturating_add(t.cache_write),
+            t.output.saturating_add(t.reasoning),
+            t.cache_read.saturating_add(t.cache_write),
+        )
+    }
+
+    pub fn input(&self) -> u64 {
+        self.lo & USAGE_MASK
+    }
+
+    pub fn output(&self) -> u64 {
+        ((self.lo >> USAGE_BITS) | (self.hi << USAGE_HI)) & USAGE_MASK
+    }
+
+    pub fn cache(&self) -> u64 {
+        (self.hi >> (USAGE_BITS * 2 - 64)) & USAGE_MASK
+    }
+
+    pub fn saturating_add(self, other: Self) -> Self {
+        Self::from_parts(
+            self.input().saturating_add(other.input()),
+            self.output().saturating_add(other.output()),
+            self.cache().saturating_add(other.cache()),
+        )
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]

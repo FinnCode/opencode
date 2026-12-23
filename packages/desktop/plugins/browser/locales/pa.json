@@ -65,5 +65,7 @@
   "zoom.percent": "⁨{{percent}}⁩%",
   "link.copy": "لنک کاپی کرو",
   "history.clear": "تاریخ صاف کرو",
-  "extensions.compat.feature.management": "ਹੋਰ ਐਕਸਟੈਂਸ਼ਨਾਂ ਦਾ ਪ੍ਰਬੰਧਨ"
+  "extensions.compat.feature.management": "ਹੋਰ ਐਕਸਟੈਂਸ਼ਨਾਂ ਦਾ ਪ੍ਰਬੰਧਨ",
+  "settings.allowInherited.title": "ਸਾਈਟ ਕੋਲ ਸੰਵੇਦਨਸ਼ੀਲ ਇਜਾਜ਼ਤਾਂ ਹੋਣ ਤੇ ਵੀ ਕੰਟਰੋਲ ਦੀ ਆਗਿਆ ਦਿਓ",
+  "settings.allowInherited.description": "ਚਾਲੂ ਹੋਣ ਤੇ, ਏਜੰਟ ਉਸ ਸਫ਼ੇ ਨੂੰ ਵੀ ਕੰਟਰੋਲ ਕਰ ਸਕਦਾ ਹੈ ਜਿਸ ਦੀ ਸਾਈਟ ਨੂੰ ਪਹਿਲਾਂ ਹੀ ਟਿਕਾਣਾ, ਕਲਿੱਪਬੋਰਡ ਜਾਂ ਨੋਟੀਫਿਕੇਸ਼ਨ ਦੀ ਇਜਾਜ਼ਤ ਹੈ; ਬੰਦ ਹੋਣ ਤੇ ਇਹਨਾਂ ਇਜਾਜ਼ਤਾਂ ਵਾਲੀਆਂ ਸਾਈਟਾਂ ਤੇ ਕੰਟਰੋਲ ਰੋਕ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।"
 }

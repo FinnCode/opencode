@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "සබැඳිය පිටපත් කරන්න",
   "history.clear": "ඉතිහාසය ඉවත් කරන්න",
-  "extensions.compat.feature.management": "වෙනත් දිගු කළමනාකරණය කිරීම"
+  "extensions.compat.feature.management": "වෙනත් දිගු කළමනාකරණය කිරීම",
+  "settings.allowInherited.title": "අඩවියට සංවේදී අවසර ඇති විට පාලනයට ඉඩ දෙන්න",
+  "settings.allowInherited.description": "සක්‍රීය: අඩවියට දැනටමත් ස්ථානය, පසුරු පුවරුව හෝ දැනුම්දීම් අවසර තිබුණත් නියෝජිතයාට පිටුව පාලනය කළ හැක. අක්‍රීය: එම අවසර ලබා දී ඇති අඩවිවල පාලනය අවහිර වේ."
 }

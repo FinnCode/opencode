@@ -143,6 +143,7 @@
   "command.session.jumpToMessage.description": "Search sent prompts in this session",
   "command.session.location.cycle": "Cycle session location",
   "command.session.new": "New session",
+  "command.session.new.description": "Start a new session",
   "command.session.next": "Next session",
   "command.session.next.attention": "Next needs you",
   "command.session.next.unseen": "Next unread session",

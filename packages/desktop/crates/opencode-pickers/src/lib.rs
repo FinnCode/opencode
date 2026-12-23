@@ -43,7 +43,7 @@ use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
 pub use opencode_kit::model::{AttachmentInput, Model};
-use opencode_kit::model::ModelRef;
+use opencode_kit::model::{ModelRef, capitalize};
 use opencode_ui::popover::Highlight;
 use rune::{TextEdit, Tracked};
 use serde_json::Value;
@@ -103,6 +103,19 @@ impl Kind {
 /// Normalizes a model variant (`""` and `"default"` both mean no variant chosen).
 pub fn normalized_variant(variant: &str) -> &str {
     if variant == "default" { "" } else { variant }
+}
+
+/// The agent picker's label for an id: its `rune.agent.<id>` string when the locale has one, so a
+/// translation can name the mode, otherwise the id with its first letter capitalized, as the menu
+/// showed before there were translations.
+pub fn agent_label(agent: &str) -> String {
+    opencode_i18n::lookup(&format!("rune.agent.{agent}")).map_or_else(|| capitalize(agent), str::to_owned)
+}
+
+/// The agent picker's explanation for an id: its `rune.agent.<id>.description` string when the
+/// locale has one, empty otherwise.
+pub fn agent_description(agent: &str) -> String {
+    opencode_i18n::lookup(&format!("rune.agent.{agent}.description")).unwrap_or_default().to_owned()
 }
 
 /// Whether two model refs name the same provider, model id, and effort variant

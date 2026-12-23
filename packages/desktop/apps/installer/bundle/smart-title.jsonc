@@ -1,0 +1,21 @@
+{
+// 启用标题自动生成
+"enabled": true,
+// 调试日志：~/.config/opencode/logs/smart-title/custom-YYYY-MM-DD.log
+"debug": false,
+// 每轮都重命名（true = 每轮，通常太频繁，默认关闭）
+// 自动生成的标题末尾带归属标记 ⟡；一旦用户在标题里去掉该标记（手动改名），该会话永久不再自动重命名。
+// 会话被压缩后：去掉标题标记并永久停止自动重命名。
+"everyRound": false,
+// 每 N 个用户轮次重命名一次（首次命名为第 1 轮结束后）
+"updateThreshold": 5,
+// 首次见到「无 ⟡ 标记」的会话时，仅在会话创建后 N 分钟内才接管（追加 ⟡）。
+// 超过则视为用户自己起的名字，永久不再管理。默认 60。
+"adoptWindowMinutes": 60,
+// 参与总结的最近消息条数（user/assistant 各算一条）
+"maxMessages": 30,
+// 每条消息截取的最大字符数
+"maxCharsPerMessage": 1500,
+// 是否总是附带会话开头的第一条用户消息（代表主题）
+"includeFirstUser": true
+}

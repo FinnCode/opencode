@@ -67,5 +67,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Копіювати посилання",
   "history.clear": "Очистити історію",
-  "extensions.compat.feature.management": "Керування іншими розширеннями"
+  "extensions.compat.feature.management": "Керування іншими розширеннями",
+  "settings.allowInherited.title": "Дозволяти керування, якщо сайт має чутливі дозволи",
+  "settings.allowInherited.description": "Увімкнено: агент і далі може керувати сторінкою, чий сайт уже має доступ до геолокації, буфера обміну або сповіщень. Вимкнено: керування блокується на сайтах із цими дозволами."
 }

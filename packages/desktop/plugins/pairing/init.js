@@ -102,6 +102,7 @@ module.exports = plugin.defineWindow((ctx) => {
     ctx.AddCommand({
         id: "open",
         title: I18n.T("command.title"),
+        description: I18n.T("command.description"),
         group: I18n.T("command.category.server"),
         slash: { name: "pair" },
         run: () => {

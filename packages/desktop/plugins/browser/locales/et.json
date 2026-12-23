@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Kopeeri link",
   "history.clear": "Tühjenda ajalugu",
-  "extensions.compat.feature.management": "Teiste laienduste haldamine"
+  "extensions.compat.feature.management": "Teiste laienduste haldamine",
+  "settings.allowInherited.title": "Luba juhtimine, kui saidil on tundlikud õigused",
+  "settings.allowInherited.description": "Sees: agent saab juhtida lehte, mille sait on juba saanud asukoha, lõikelaua või teavituste õiguse. Väljas: juhtimine on nende õigustega saitidel blokeeritud."
 }

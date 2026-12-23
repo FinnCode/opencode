@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Havolani nusxalash",
   "history.clear": "Tarixni tozalash",
-  "extensions.compat.feature.management": "Boshqa kengaytmalarni boshqarish"
+  "extensions.compat.feature.management": "Boshqa kengaytmalarni boshqarish",
+  "settings.allowInherited.title": "Saytda nozik ruxsatlar bo‘lsa ham boshqarishga ruxsat ber",
+  "settings.allowInherited.description": "Yoniq: agent sayti allaqachon joylashuv, bufer yoki bildirishnomalarga ruxsat olgan sahifani boshqarishda davom etadi. O‘chiq: bu ruxsatlar berilgan saytlarda boshqarish bloklanadi."
 }

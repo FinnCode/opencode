@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "העתק קישור",
   "history.clear": "נקה היסטוריה",
-  "extensions.compat.feature.management": "ניהול הרחבות אחרות"
+  "extensions.compat.feature.management": "ניהול הרחבות אחרות",
+  "settings.allowInherited.title": "לאפשר שליטה כשהאתר בעל הרשאות רגישות",
+  "settings.allowInherited.description": "כשמופעל, הסוכן עדיין יכול לשלוט בעמוד שהאתר שלו כבר קיבל גישה למיקום, ללוח או להתראות; כשכבוי, השליטה נחסמת באתרים שקיבלו את ההרשאות האלה."
 }

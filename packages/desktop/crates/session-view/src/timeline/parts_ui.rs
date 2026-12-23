@@ -190,31 +190,21 @@ pub(super) fn prompt_footer(
     p: &Pal,
     copy: Option<El>,
     actions: Option<El>,
-    sent: Option<String>,
     hover: String,
     open: bool,
     compact: bool,
 ) -> Option<El> {
     use super::super::rhythm;
-    if copy.is_none() && actions.is_none() && sent.is_none() {
+    if copy.is_none() && actions.is_none() {
         return None;
     }
-    let time = sent.map(|label| {
-        text(label)
-            .key("sent")
-            .font(super::META)
-            .color(p.faint)
-            .a11y_hidden()
-            .ml(4.0)
-    });
     let items = row()
         .key("prompt-footer-items")
         .h(crate::working::COPY)
         .gap(4.0)
         .center_y()
         .children(copy)
-        .children(actions)
-        .children(time);
+        .children(actions);
     let items = if open || crate::style::hover_none() {
         items.opacity(1.0).opacity_motion(INSTANT)
     } else {
@@ -416,10 +406,11 @@ pub(super) struct TurnFooterFacts<'a> {
     pub(super) model: Option<&'a model::ModelRef>,
     pub(super) duration: Option<(i64, i64)>,
     pub(super) tps: Option<f64>,
+    pub(super) sent: Option<String>,
 }
 
 #[inline(never)]
-pub(super) fn turn_footer_facts(t: &Transcript, message: usize) -> TurnFooterFacts<'_> {
+pub(super) fn turn_footer_facts(t: &Transcript, message: usize, now_ms: i64) -> TurnFooterFacts<'_> {
     let narrow = crate::style::narrow();
     // A narrow window leaves out the model (`message-content.tsx:1172`).
     let model = (!narrow)
@@ -434,6 +425,10 @@ pub(super) fn turn_footer_facts(t: &Transcript, message: usize) -> TurnFooterFac
     let prompt = t.prev_turn_boundary_before(message);
     let started = prompt.and_then(|i| match &t.messages[i] {
         Message::User { id, .. } => model::user_created(id),
+        _ => None,
+    });
+    let sent = prompt.and_then(|i| match &t.messages[i] {
+        Message::User { id, .. } => sent_label(id, now_ms),
         _ => None,
     });
     let from = prompt.map_or(0, |i| i + 1);
@@ -462,6 +457,7 @@ pub(super) fn turn_footer_facts(t: &Transcript, message: usize) -> TurnFooterFac
         model,
         duration,
         tps,
+        sent,
     }
 }
 
@@ -482,6 +478,7 @@ pub(super) fn hash_reply_meta(
 ) -> u64 {
     let mut h = DefaultHasher::new();
     facts.narrow.hash(&mut h);
+    facts.sent.hash(&mut h);
     if let Some(m) = facts.model {
         (true, model_name.unwrap_or_default(), &m.variant).hash(&mut h);
     } else {
@@ -508,6 +505,9 @@ pub(super) fn build_reply_meta(
     now_min: Option<i64>,
 ) -> Vec<(String, bool, Option<String>)> {
     let mut items = Vec::new();
+    if let Some(sent) = &facts.sent {
+        items.push((sent.clone(), false, None));
+    }
     if let Some(m) = facts.model {
         items.push((model_name.unwrap_or_default(), false, None));
         if let Some(variant) = capitalize_variant(&m.variant) {

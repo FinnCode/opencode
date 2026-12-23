@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Copiar link",
   "history.clear": "Limpar histórico",
-  "extensions.compat.feature.management": "Gerenciar outras extensões"
+  "extensions.compat.feature.management": "Gerenciar outras extensões",
+  "settings.allowInherited.title": "Aotren ar merennañ pa vez gwirioù kizidik gant al lec'hienn",
+  "settings.allowInherited.description": "Eno, e c'hall an arzhiad merennañ ur bajenn zo ganti lec'hiadur, golloenn-gopiañ pe galvadennoù; dieno, e vez berzet ar merennañ war al lec'hiennoù a zo roet ar gwirioù-se dezho."
 }

@@ -16,6 +16,7 @@ const settings = {};
 const ADVANCED_ENTRIES = Object.freeze({
     "settings-browser-remote": true,
     "settings-browser-agent-pages": true,
+    "settings-browser-allow-inherited": true,
     "settings-browser-sites": true,
     "settings-browser-cookies": true,
 });
@@ -344,6 +345,21 @@ settings.create = function (env, refresh) {
                     checked: prefs.agentPages,
                     onChange: (event) => {
                         env.updatePreferences({ agentPages: event != null && event.checked === true });
+                    },
+                })
+            ));
+            advRows.push(ui.settingsRow(
+                {
+                    id: "settings-browser-allow-inherited",
+                    title: i18n.T("settings.allowInherited.title"),
+                    description: i18n.T("settings.allowInherited.description"),
+                },
+                ui.switch({
+                    key: "settings-browser-allow-inherited-switch",
+                    label: i18n.T("settings.allowInherited.title"),
+                    checked: prefs.allowInheritedPermissions,
+                    onChange: (event) => {
+                        env.updatePreferences({ allowInheritedPermissions: event != null && event.checked === true });
                     },
                 })
             ));

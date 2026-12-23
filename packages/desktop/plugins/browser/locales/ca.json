@@ -66,5 +66,7 @@
   "link.copy": "Copia l'enllaç",
   "history.clear": "Esborra l'historial",
   "site.cookies.count.many": "{{count}} galetes en ús",
-  "extensions.compat.feature.management": "Gestió d'altres extensions"
+  "extensions.compat.feature.management": "Gestió d'altres extensions",
+  "settings.allowInherited.title": "Permet el control quan el lloc té permisos sensibles",
+  "settings.allowInherited.description": "Activat, l'agent encara pot controlar una pàgina el lloc de la qual ja té accés a ubicació, porta-retalls o notificacions; desactivat, el control queda bloquejat als llocs amb aquests permisos."
 }

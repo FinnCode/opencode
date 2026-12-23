@@ -65,5 +65,7 @@
   "zoom.percent": "%{{percent}}",
   "link.copy": "Bağlantıyı kopyala",
   "history.clear": "Geçmişi temizle",
-  "extensions.compat.feature.management": "Diğer uzantıları yönetme"
+  "extensions.compat.feature.management": "Diğer uzantıları yönetme",
+  "settings.allowInherited.title": "Sitenin hassas izinleri olduğunda denetime izin ver",
+  "settings.allowInherited.description": "Açık: ajan, sitesi konum, pano veya bildirim erişimine zaten sahip olan bir sayfayı denetlemeye devam edebilir. Kapalı: bu izinlerin verildiği sitelerde denetim engellenir."
 }

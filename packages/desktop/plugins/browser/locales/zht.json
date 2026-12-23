@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "複製連結",
   "history.clear": "清除記錄",
-  "extensions.compat.feature.management": "管理其他擴充功能"
+  "extensions.compat.feature.management": "管理其他擴充功能",
+  "settings.allowInherited.title": "網站有敏感權限時仍允許控制",
+  "settings.allowInherited.description": "開啟時，即使網站已取得地理位置、剪貼簿或通知權限，智慧代理仍可控制頁面；關閉後在授予這些權限的網站上禁止控制"
 }

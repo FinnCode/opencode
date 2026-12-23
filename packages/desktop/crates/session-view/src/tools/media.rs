@@ -411,9 +411,13 @@ fn tool_inner(
     };
     let meta = wire::media_meta_with_input(kind, c.payload);
     let d = s.display_of(cx, c, false);
+    let subtitle = meta.input.as_ref().and_then(|i| i.prompt_preview.as_deref()).map(str::to_owned);
+    // An intent replaces the subtitle, so keep the prompt preview beside it on the right.
+    let args = if super::trigger_inner::intent_subtitle(c).is_some() { subtitle.clone().into_iter().collect() } else { Vec::new() };
     let t = Trigger {
         title: title.into(),
-        subtitle: meta.input.as_ref().and_then(|i| i.prompt_preview.as_deref()).map(str::to_owned),
+        subtitle,
+        args,
         ..Default::default()
     };
     let card = s.trigger_still(p, cx, c, d, t);

@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "ბმულის კოპირება",
   "history.clear": "ისტორიის გასუფთავება",
-  "extensions.compat.feature.management": "სხვა გაფართოებების მართვა"
+  "extensions.compat.feature.management": "სხვა გაფართოებების მართვა",
+  "settings.allowInherited.title": "კონტროლის დაშვება, როცა საიტს მგრძნობიარე ნებართვები აქვს",
+  "settings.allowInherited.description": "ჩართული: აგენტს მაინც შეუძლია გვერდის მართვა, რომლის საიტს უკვე აქვს მდებარეობის, ბუფერის ან შეტყობინებების წვდომა. გამორთული: მართვა დაბლოკილია საიტებზე ამ ნებართვებით."
 }

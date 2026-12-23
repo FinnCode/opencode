@@ -67,10 +67,18 @@ pub fn column_min<S: TimelineHost>(s: &S, session: &str, cap: f32) -> f32 {
 pub fn read<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let d = Display::of(s, cx, c, false);
     let sum = c.summary();
+    let name = sum.input.path().map(|x| file_name(x).to_owned());
+    // A model-authored intent replaces the subtitle, so keep the file name and its line span
+    // beside the intent on the right, like a command follows its intent.
+    let args = if trigger_inner::intent_subtitle(c).is_some() {
+        read_intent_args(c, sum, name.as_deref())
+    } else {
+        read_args_summary(sum)
+    };
     let t = Trigger {
         title: opencode_i18n::t!("ui.tool.read").into(),
-        subtitle: sum.input.path().map(|x| file_name(x).to_owned()),
-        args: read_args_summary(sum),
+        subtitle: name,
+        args,
         ..Default::default()
     };
     let mut out = still(trigger(s, p, cx, c, d, t, Press::None, None));
@@ -85,6 +93,109 @@ pub fn read<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
 /// press wraps whole when it doesn't fit (`CurrentReadToolGroup`).
 pub fn read_group<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, calls: &[Call]) -> El {
     read_group_in(s, p, cx, calls, 0.0)
+}
+
+/// Exact line range `(first, last)` a read returned, parsed from the read tool's closing note
+/// (`(End of file - total N lines)` or `(Showing lines A-B of T. ...)`), so the row shows the
+/// real file lines without asking the model to restate them. `None` until text output settles.
+fn read_line_range(c: &Call<'_>) -> Option<(u64, u64)> {
+    let out = output(c);
+    if let Some(i) = out.rfind("(Showing lines ") {
+        let head = out[i + "(Showing lines ".len()..].split(" of ").next()?;
+        let (a, b) = head.split_once('-')?;
+        return Some((a.trim().parse().ok()?, b.trim().parse().ok()?));
+    }
+    let i = out.rfind("(End of file - total ")?;
+    let total: u64 = out[i + "(End of file - total ".len()..].split_whitespace().next()?.parse().ok()?;
+    let start = out
+        .find("<content>")
+        .and_then(|p| {
+            let after = out[p + "<content>".len()..].trim_start_matches('\r').strip_prefix('\n')?;
+            after.split(':').next()?.trim().parse::<u64>().ok()
+        })
+        .or_else(|| c.summary().input.offset().map(|o| u64::try_from(o.max(1)).unwrap_or(1)))
+        .unwrap_or(1);
+    Some((start, total))
+}
+
+#[inline(never)]
+fn read_line_label((first, last): (u64, u64)) -> String {
+    if first == last { first.to_string() } else { format!("{first}-{last}") }
+}
+
+/// Arguments beside a read row's intent: the file name with its returned line span
+/// (`lists.rs:11-30`), falling back to the name and the requested `offset=`/`limit=`.
+pub(super) fn read_intent_args(c: &Call<'_>, sum: &opencode_kit::model::ToolSummary, name: Option<&str>) -> Vec<String> {
+    let Some(name) = name else { return read_args_summary(sum) };
+    match read_line_range(c) {
+        Some(range) => vec![format!("{name}:{}", read_line_label(range))],
+        None => {
+            let mut args = vec![name.to_owned()];
+            args.extend(read_args_summary(sum));
+            args
+        }
+    }
+}
+
+/// File names and returned line spans for a merged read row shown after its intent; every span
+/// offset is shifted by `base` bytes into the combined line text.
+#[inline(never)]
+fn format_read_group_lines(p: &Pal, calls: &[Call], base: usize) -> (String, Vec<ColorSpan>, f32) {
+    let (mut list, mut args) = (String::new(), Vec::new());
+    for c in calls {
+        let sum = c.summary();
+        let Some(name) = sum.input.path().map(file_name).filter(|n| !n.is_empty()) else { continue };
+        if !list.is_empty() { list.push_str(", "); }
+        list.push_str(name);
+        if let Some(range) = read_line_range(c) {
+            let at = base + list.len();
+            list.push(':');
+            list.push_str(&read_line_label(range));
+            if let (Ok(start), Ok(end)) = (u32::try_from(at), u32::try_from(base + list.len())) {
+                args.push(ColorSpan::new(start, end, p.muted));
+            }
+            continue;
+        }
+        for a in read_args_summary(sum) {
+            // Two spaces approximate the trigger's 6 pt gap before each argument.
+            let at = base + list.len();
+            list.push_str("  ");
+            list.push_str(&a);
+            if let (Ok(start), Ok(end)) = (u32::try_from(at), u32::try_from(base + list.len())) {
+                args.push(ColorSpan::new(start, end, p.muted));
+            }
+        }
+    }
+    let w = rune::text::measure(&list, &[], UI, None).0;
+    (list, args, w)
+}
+
+/// `[kind] summary` for a merged read row (summaries deduplicated, joined with `；`).
+fn read_group_intent(calls: &[Call]) -> Option<String> {
+    let mut kind: Option<&str> = None;
+    let mut parts: Vec<&str> = Vec::new();
+    for c in calls {
+        let Some(pres) = c.summary().presentation() else { continue };
+        if kind.is_none() {
+            kind = pres.kind.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        }
+        if let Some(summary) = pres.summary.as_deref().map(str::trim).filter(|s| !s.is_empty())
+            && !parts.contains(&summary)
+        {
+            parts.push(summary);
+        }
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let mut words = String::new();
+    if let Some(kind) = kind {
+        words.push('[');
+        words.push_str(kind);
+        words.push_str("] ");
+    }
+    words.push_str(&parts.join("；"));
+    Some(words)
 }
 
 #[inline(never)]
@@ -150,7 +261,25 @@ fn read_group_finish(row_el: El, code_act: Option<El>, open: bool) -> El {
 
 pub(crate) fn read_group_in<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, calls: &[Call], inset: f32) -> El {
     let Some(first) = calls.first() else { return col() };
-    let (list, args, needed_base) = format_read_group_list(p, calls);
+    let (mut list, mut args, mut needed_base) = format_read_group_list(p, calls);
+    // A merged read row has no per-call trigger of its own, so it takes the model-authored
+    // intent from its calls here (`[kind] summary`, distinct summaries joined by `；`).
+    if let Some(intent) = read_group_intent(calls) {
+        let title_w = rune::text::measure(opencode_i18n::t!("ui.tool.read"), &[], UI, None).0;
+        let intent_w = rune::text::measure(&intent, &[], UI, None).0;
+        let (details, spans, detail_w) = format_read_group_lines(p, calls, intent.len() + 2);
+        let (words, words_w) = if details.is_empty() {
+            (intent, intent_w)
+        } else {
+            let mut words = intent;
+            words.push_str("  ");
+            words.push_str(&details);
+            (words, intent_w + 8.0 + detail_w)
+        };
+        needed_base = title_w + 8.0 + words_w;
+        list = words;
+        args = spans;
+    }
     let code_act = shared_execute_code_action(s, p, cx.session, calls);
     let action_w = if code_act.is_some() { 26.0 } else { 0.0 };
     let pending = calls.iter().any(|c| busy(c.status, cx.live));
@@ -199,8 +328,12 @@ pub fn search<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     // returned, so it has nothing to open (`timeline-next/tools/explore.tsx`, `SearchItem`).
     let d = Display::of(s, cx, c, false);
     let sum = c.summary();
-    let searched = sum.input.path().or_else(|| s.session_directory(cx.session)).unwrap_or("/");
-    let t = search_trigger(c.name, sum, directory(s, cx.session, searched));
+    let dir = directory(s, cx.session, sum.input.path().or_else(|| s.session_directory(cx.session)).unwrap_or("/"));
+    let mut t = search_trigger(c.name, sum, dir.clone());
+    if trigger_inner::intent_subtitle(c).is_some() && let Some(dir) = dir {
+        // An intent replaces the subtitle, so keep the searched directory beside it on the right.
+        t.args.insert(0, dir);
+    }
     still(trigger(s, p, cx, c, d, t, Press::None, None))
 }
 
@@ -208,7 +341,9 @@ pub fn search<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
 pub fn webfetch<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let d = Display::of(s, cx, c, false);
     let url = c.summary().input.url().filter(|u| !u.is_empty()).filter(|_| d.phase != super::Phase::Pending);
-    let t = Trigger { title: opencode_i18n::t!("ui.tool.fetch").into(), link: url.map(|u| webfetch_link::<S>(p, u).key("subtitle")), ..Default::default() };
+    // An intent replaces the subtitle and clears the link, so keep the URL as an argument then.
+    let args = if trigger_inner::intent_subtitle(c).is_some() { url.map(str::to_owned).into_iter().collect() } else { Vec::new() };
+    let t = Trigger { title: opencode_i18n::t!("ui.tool.fetch").into(), link: url.map(|u| webfetch_link::<S>(p, u).key("subtitle")), args, ..Default::default() };
     still(trigger(s, p, cx, c, d, t, Press::None, None))
 }
 
@@ -262,8 +397,11 @@ pub fn websearch<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let large = out_len > 8192;
     let opens = !busy(c.status, cx.live) && (large || super::websearch_has_urls(c));
     let d = Display::of(s, cx, c, opens);
-    // Named by what it did rather than the provider (`WebSearchTool`).
-    let t = Trigger { title: opencode_i18n::t!("ui.tool.searchWeb").into(), subtitle: c.summary().query().map(str::to_owned), ..Default::default() };
+    // Named by what it did rather than the provider (`WebSearchTool`). An intent replaces the
+    // query subtitle, so keep the query beside it on the right.
+    let query = c.summary().query().map(str::to_owned);
+    let args = if trigger_inner::intent_subtitle(c).is_some() { query.clone().into_iter().collect() } else { Vec::new() };
+    let t = Trigger { title: opencode_i18n::t!("ui.tool.searchWeb").into(), subtitle: query, args, ..Default::default() };
     let press = if opens { Press::Toggle(super::key(c.id)) } else { Press::None };
     disclosure(s, trigger(s, p, cx, c, d, t, press, None), d, || {
         let out = output(c);
@@ -410,19 +548,24 @@ pub(super) fn loaded_item<S: TimelineHost>(s: &S, p: &Pal, label: &str, values: 
 }
 
 #[inline(never)]
-fn generic_trigger(name: &str, sum: &opencode_kit::model::ToolSummary) -> Trigger {
+fn generic_trigger(name: &str, sum: &opencode_kit::model::ToolSummary, with_intent: bool) -> Trigger {
     let subtitle = sum.generic_subtitle().map(str::to_owned);
-    let args = sum
+    let mut args: Vec<String> = sum
         .input
         .custom()
         .map(|ci| ci.generic_args.iter().map(ToString::to_string).collect())
         .unwrap_or_default();
-    Trigger { title: opencode_i18n::t!("ui.basicTool.called", tool = name).into(), subtitle, args, ..Default::default() }
+    if with_intent && let Some(sub) = &subtitle {
+        // An intent replaces the subtitle, so keep its first field beside the intent on the right.
+        args.insert(0, sub.clone());
+    }
+    Trigger { title: name.to_owned().into(), generic: true, subtitle, args, ..Default::default() }
 }
 
 /// Any other tool, an MCP server's: "Called `tool`", the first of its description, query, URL,
 /// path, pattern or name, and up to three more of its plain inputs.
 pub fn generic<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, c: &Call) -> El {
     let d = Display::of(s, cx, c, false);
-    still(trigger(s, p, cx, c, d, generic_trigger(c.name, c.summary()), Press::None, None))
+    let with_intent = trigger_inner::intent_subtitle(c).is_some();
+    still(trigger(s, p, cx, c, d, generic_trigger(c.name, c.summary(), with_intent), Press::None, None))
 }

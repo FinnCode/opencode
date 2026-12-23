@@ -17,7 +17,7 @@
 use opencode_ui::inline::InlineSwap;
 use opencode_ui::roll::SLIDE;
 use opencode_ui::virtual_key::{with_prefixed_key, with_stack_key_parts};
-use rune::{Edge, Effect, El, Reveal, SpringPair, Transition, row, text};
+use rune::{Edge, Effect, El, Reveal, SpringPair, TextStyle, Transition, col, row, text};
 
 use super::Step;
 use crate::TimelineHost;
@@ -39,6 +39,9 @@ const TAIL_FEATHER: f32 = 16.0;
 /// Fallback trailing linear fade when even the single first item of a summary (e.g. a very long
 /// edited filename in a narrow split column) exceeds the trigger width (`1.5 em` at 13 pt `UI`).
 const OVERFLOW_FADE: f32 = 19.5;
+/// Second line of a custom folded-group header: the activity label ("1 command", "已运行 1 条命令")
+/// under the intent, smaller and muted.
+const ACTIVITY_NOTE: TextStyle = TextStyle::new(11.0, 440.0).lh(15.0).tracking(-0.02);
 fn fit_track<'a, S: TimelineHost>(
     s: &S,
     session: &str,
@@ -477,6 +480,34 @@ pub fn label(steps: &[Step]) -> Label {
 
 #[inline(never)]
 fn build_used_words(p: &Pal, key: &str, l: &Label, animate: bool) -> El {
+    // Custom folded-group header: the intent leads on the 13 pt line, the activity label
+    // ("1 command") sits on its own smaller muted line underneath. Other labels (Used N
+    // Thoughts, N Notices, Updates) only fill `before`/`count`/`title`, never `after`.
+    if !l.title.is_empty() && !l.after.is_empty() {
+        return col()
+            .key("words")
+            .gap(0.0)
+            .shrink()
+            .min_w(0.0)
+            .child(
+                text(l.title.to_string())
+                    .key("title")
+                    .font(UI)
+                    .color(p.text)
+                    .shrink()
+                    .min_w(0.0)
+                    .truncate_fade(),
+            )
+            .child(
+                text(l.after.to_string())
+                    .key("after")
+                    .font(ACTIVITY_NOTE)
+                    .color(p.muted)
+                    .shrink()
+                    .min_w(0.0)
+                    .truncate_fade(),
+            );
+    }
     let words = |key: &'static str, words: &str| {
         (!words.is_empty()).then(|| text(words).key(key).font(UI).color(p.muted))
     };

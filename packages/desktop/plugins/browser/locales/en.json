@@ -171,6 +171,8 @@
   "settings.sound.muteHidden.description": "Pages keep playing, without sound, until you show their tab",
   "settings.agentPages.title": "Open browser automatically",
   "settings.agentPages.description": "Show the tab when the agent opens a page or file for you",
+  "settings.allowInherited.title": "Allow control when a site has sensitive permissions",
+  "settings.allowInherited.description": "On, the agent can still control a page whose site already has location, clipboard, or notification access; off, control is blocked on sites granted those permissions",
   "settings.import.title": "Import from another browser",
   "settings.import.none": "No other browser found on this computer",
   "settings.import.open": "Import",

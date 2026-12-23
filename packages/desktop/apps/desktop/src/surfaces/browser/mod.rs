@@ -279,6 +279,11 @@ mod native {
             browser_pane::set_page_reload_resolver(super::keys::page_reload_kind);
             // The last tab's close leaves the engine up for its idle minute, so a page opened again skips its start.
             self.workspace_panes.browser.host.set_keep_engine(true);
+            // `Settings > Browser > Control pages that have site permissions` (default on).
+            self.workspace_panes
+                .browser
+                .host
+                .set_allow_inherited_permissions(browser_pref_bool("allowInheritedPermissions", true));
             // The levels live in `plugin.browser` (Desktop's browser plugin namespace); a change goes behind like any other.
             if self.persists() {
                 self.workspace_panes.browser.host.remember_site_zoom(browser_pane::ZoomStore {

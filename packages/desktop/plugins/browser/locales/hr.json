@@ -66,5 +66,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Kopiraj poveznicu",
   "history.clear": "Očisti povijest",
-  "extensions.compat.feature.management": "Upravljanje drugim proširenjima"
+  "extensions.compat.feature.management": "Upravljanje drugim proširenjima",
+  "settings.allowInherited.title": "Dopusti upravljanje kad stranica ima osjetljiva dopuštenja",
+  "settings.allowInherited.description": "Uključeno: agent i dalje može upravljati stranicom čija su lokacija, međuspremnik ili obavijesti već dopušteni. Isključeno: upravljanje je blokirano na stranicama s tim dopuštenjima."
 }

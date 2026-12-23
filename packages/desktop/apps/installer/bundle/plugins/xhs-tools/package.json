@@ -1,0 +1,10 @@
+{
+  "name": "opencode-xhs-tools-plugin",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode V2 plugin: Xiaohongshu courseware tools (Baidu pan + Qianfan)",
+  "dependencies": {
+    "@opencode/plugin": "2.2.5"
+  }
+}

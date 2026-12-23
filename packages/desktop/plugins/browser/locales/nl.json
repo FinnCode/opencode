@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Link kopiëren",
   "history.clear": "Geschiedenis wissen",
-  "extensions.compat.feature.management": "Andere extensies beheren"
+  "extensions.compat.feature.management": "Andere extensies beheren",
+  "settings.allowInherited.title": "Bediening toestaan als een site gevoelige machtigingen heeft",
+  "settings.allowInherited.description": "Aan: de agent kan een pagina nog steeds bedienen waarvan de site al toegang heeft tot locatie, klembord of meldingen. Uit: bediening wordt geblokkeerd op sites met die machtigingen."
 }

@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "لنک کاپی کریں",
   "history.clear": "تاریخ صاف کریں",
-  "extensions.compat.feature.management": "دوسری ایکسٹینشنز کا نظم کرنا"
+  "extensions.compat.feature.management": "دوسری ایکسٹینشنز کا نظم کرنا",
+  "settings.allowInherited.title": "جب سائٹ کے پاس حساس اجازتیں ہوں تو کنٹرول کی اجازت دیں",
+  "settings.allowInherited.description": "آن: ایجنٹ ایسے صفحے کو بھی کنٹرول کر سکتا ہے جس کی سائٹ کو پہلے ہی مقام، کلپ بورڈ یا اطلاعات کی اجازت ہے؛ آف: ان اجازتوں والی سائٹوں پر کنٹرول بلاک ہو جاتا ہے۔"
 }

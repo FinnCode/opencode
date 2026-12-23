@@ -65,5 +65,7 @@
   "zoom.percent": "{{percent}}%",
   "link.copy": "Sao chép liên kết",
   "history.clear": "Xóa lịch sử",
-  "extensions.compat.feature.management": "Quản lý các tiện ích mở rộng khác"
+  "extensions.compat.feature.management": "Quản lý các tiện ích mở rộng khác",
+  "settings.allowInherited.title": "Cho phép điều khiển khi trang có quyền nhạy cảm",
+  "settings.allowInherited.description": "Bật: tác nhân vẫn có thể điều khiển trang mà trang web đã được cấp quyền vị trí, clipboard hoặc thông báo. Tắt: việc điều khiển bị chặn trên các trang web đã được cấp các quyền đó."
 }

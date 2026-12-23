@@ -463,7 +463,7 @@ pub fn slash_list(host: &dyn SlashHost) -> Vec<Item> {
         id: c.name.clone(),
         name: c.name.clone(),
         title: c.name.clone(),
-        description: rune::text::collapse_whitespace(&c.description).into_owned(),
+        description: server_description(&c.name, &c.description),
         keys: Vec::new(),
         builtin: None,
         args: false,
@@ -489,6 +489,12 @@ pub fn slash_list(host: &dyn SlashHost) -> Vec<Item> {
         .collect();
     own.sort_by_key(|c| ORDER.iter().position(|n| *n == c.name).unwrap_or(ORDER.len()));
     server.chain(own).collect()
+}
+
+/// A server command's description in the active locale, falling back to the server's own words.
+fn server_description(name: &str, raw: &str) -> String {
+    opencode_i18n::lookup(&format!("rune.slash.{name}.description"))
+        .map_or_else(|| rune::text::collapse_whitespace(raw).into_owned(), str::to_owned)
 }
 
 fn ensure_projection(host: &dyn SlashHost) {
