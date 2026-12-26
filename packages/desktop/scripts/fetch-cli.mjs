@@ -240,12 +240,19 @@ async function main() {
     if (!existsSync(localBin)) {
       throw new Error(`OPENCODE_RUNE_CLI_BIN does not exist: ${localBin}`);
     }
-    const version = (
-      args.version ||
-      process.env.OPENCODE_CLI_VERSION ||
-      process.env.OPENCODE_RUNE_VERSION ||
-      ""
-    ).trim();
+    // opencode-cli.version must match what the copied binary reports in /api/info
+    // (parseCliVersion in packages/desktop/src/main/service/cli-version.ts), otherwise the
+    // app treats its own bundled sidecar as an outdated foreign service and restarts it forever.
+    const reported = (() => {
+      try {
+        return execFileSync(localBin, ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+      } catch {
+        return "";
+      }
+    })();
+    const marker = reported.lastIndexOf(" v");
+    const actual = (marker >= 0 ? reported.slice(marker + 2) : reported).trim();
+    const version = (actual || args.version || process.env.OPENCODE_CLI_VERSION || process.env.OPENCODE_RUNE_VERSION || "").trim();
     if (!version) {
       throw new Error("OPENCODE_RUNE_CLI_BIN requires --version, OPENCODE_CLI_VERSION, or OPENCODE_RUNE_VERSION");
     }

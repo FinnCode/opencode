@@ -220,7 +220,10 @@ pub(super) fn context_button(
                 }
             }
             if show_tokens {
-                spoken.push_str(&format!(", \u{2191} {in_text}, \u{2193} {out_text} tokens"));
+                spoken.push_str(&format!(
+                    ", \u{2191} {in_text}, \u{2193} {out_text} {}",
+                    opencode_i18n::t!("rune.session.header.tokenUnit")
+                ));
                 if usage.tokens.cache() > 0 && usage.tokens.input() > 0 {
                     let pct = cache_pct(usage.tokens);
                     spoken.push_str(&format!(", cache {pct}%"));
@@ -319,11 +322,29 @@ pub(super) fn context_button(
                                 .color(p.faint),
                         )
                 });
+                // The token unit sits in a small gray chip next to the input figure: one size
+                // smaller (9 pt) and padded so the chip keeps the width the 10 pt unit had.
+                let unit_font = TextStyle::new(9.0, 440.0).lh(12.0).tracking(-0.04);
                 let unit = Some(
                     el()
                         .key(scoped(scope, &format!("header-tok-unit-{sid}")))
                         .pl(4.0)
-                        .child(text("tok").font(arrow_font).color(p.faint)),
+                        .h(10.0)
+                        .center_y()
+                        .child(
+                            row()
+                                .key(scoped(scope, &format!("header-tok-unit-chip-{sid}")))
+                                .center()
+                                .h(12.0)
+                                .px(1.0)
+                                .radius(3.0)
+                                .fill(p.hover)
+                                .child(
+                                    text(opencode_i18n::t!("rune.session.header.tokenUnit"))
+                                        .font(unit_font)
+                                        .color(p.faint),
+                                ),
+                        ),
                 );
                 btn = btn.child(
                     col()

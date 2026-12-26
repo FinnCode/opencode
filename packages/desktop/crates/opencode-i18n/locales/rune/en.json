@@ -541,6 +541,7 @@
   "rune.session.forkedFromDeleted": "Forked from a deleted session",
   "rune.session.forkedFromSource": "original session",
   "rune.session.header.openParent": "Open {{title}}",
+  "rune.session.header.tokenUnit": "tokens",
   "rune.session.interceptedCopy": "The network is answering instead of this server (a sign-in page?) · showing what was loaded",
   "rune.session.loadingEarlier": "Loading earlier messages",
   "rune.session.mention.open": "Open session {{id}}",

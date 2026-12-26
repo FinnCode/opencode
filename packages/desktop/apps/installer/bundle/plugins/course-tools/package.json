@@ -1,0 +1,10 @@
+{
+  "name": "opencode-course-tools-plugin",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode V2 plugin: courseware commerce tools (Baidu pan + Xiaohongshu Qianfan)",
+  "dependencies": {
+    "@opencode/plugin": "2.2.5"
+  }
+}
