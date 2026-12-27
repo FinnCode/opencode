@@ -323,8 +323,8 @@ pub(super) fn context_button(
                         )
                 });
                 // The token unit sits in a small gray chip next to the input figure: one size
-                // smaller (9 pt) and padded so the chip keeps the width the 10 pt unit had.
-                let unit_font = TextStyle::new(9.0, 440.0).lh(12.0).tracking(-0.04);
+                // smaller (8 pt) and padded so the chip keeps the width the 10 pt unit had.
+                let unit_font = TextStyle::new(8.0, 440.0).lh(12.0).tracking(-0.02);
                 let unit = Some(
                     el()
                         .key(scoped(scope, &format!("header-tok-unit-{sid}")))
@@ -338,7 +338,7 @@ pub(super) fn context_button(
                                 .h(12.0)
                                 .px(1.0)
                                 .radius(3.0)
-                                .fill(p.hover)
+                                .fill(p.pressed)
                                 .child(
                                     text(opencode_i18n::t!("rune.session.header.tokenUnit"))
                                         .font(unit_font)
