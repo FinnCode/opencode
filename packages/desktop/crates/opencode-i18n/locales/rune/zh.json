@@ -405,7 +405,7 @@
   "rune.session.chip.subagent": "子代理",
   "rune.session.chip.subagentOf": "“{{parent}}”的子代理",
   "rune.session.header.openParent": "打开 {{title}}",
-  "rune.session.header.tokenUnit": "词元",
+  "rune.session.header.tokenUnit": "tok",
   "rune.session.interceptedCopy": "网络正在代替此服务器应答（是登录页面吗？）· 显示已加载的内容",
   "rune.session.mention.open": "打开会话 {{id}}",
   "rune.session.mention.openTitled": "打开会话“{{title}}”\n{{id}}",
