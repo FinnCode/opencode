@@ -917,5 +917,6 @@
   "rune.command.prompt.newline": "插入换行",
   "rune.command.prompt.submit": "发送提示词",
   "rune.settings.followUp.unbound": "选择后续消息是排队还是引导当前轮次。",
-  "rune.settings.shortcuts.promptNeedsModifier": "提示词快捷键需使用修饰键、Enter 或功能键。"
+  "rune.settings.shortcuts.promptNeedsModifier": "提示词快捷键需使用修饰键、Enter 或功能键。",
+  "rune.help.originNotice": "（本应用基于源于OpenCode改造）"
 }

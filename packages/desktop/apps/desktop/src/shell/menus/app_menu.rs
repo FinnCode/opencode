@@ -59,6 +59,8 @@ pub(crate) enum Act {
     InstallCli,
     /// Check for Updates…, which macOS keeps in its app menu (`updater`'s menubar item).
     CheckForUpdates,
+    /// A non-clickable note in a submenu.
+    Info,
     Open(&'static str),
 }
 
@@ -88,6 +90,11 @@ type Row = Option<(opencode_i18n::Key, Act, Keys)>;
 
 const fn it(title: opencode_i18n::Key, act: Act, keys: Keys) -> Row {
     Some((title, act, keys))
+}
+
+/// A non-clickable note row inside a submenu.
+const fn info(title: opencode_i18n::Key) -> Row {
+    Some((title, Act::Info, Keys::None))
 }
 
 /// `DESKTOP_MENU`, as Windows shows it: the app menu is macOS's alone. A submenu's English
@@ -139,6 +146,7 @@ const MENUS: [(&str, opencode_i18n::Key, &[Row]); 6] = [
         it(opencode_i18n::key!("desktop.menu.closeWindow"), Act::CloseWindow, Keys::None),
     ]),
     ("Help", opencode_i18n::key!("desktop.menu.help"), &[
+        info(opencode_i18n::key!("rune.help.originNotice")),
         it(opencode_i18n::key!("desktop.menu.documentation"), Act::Open("https://opencode.ai/docs"), Keys::None),
         it(opencode_i18n::key!("desktop.menu.supportForum"), Act::Open("https://discord.com/invite/opencode"), Keys::None),
         it(opencode_i18n::key!("desktop.menu.exportLogs"), Act::ExportLogs, Keys::None),
@@ -306,6 +314,7 @@ fn act_slug(act: Act) -> &'static str {
         Act::ExportLogs => "export-logs",
         Act::InstallCli => "install-cli",
         Act::CheckForUpdates => "check-for-updates",
+        Act::Info => "info",
         Act::Open(_) => "open",
     }
 }
@@ -367,6 +376,7 @@ fn enabled(s: &App, act: Act) -> bool {
         Act::CloseTab => !close_tab_blocked_by_modal(s),
         // Off where no updater runs, as the app menu's item is (`main.ts:123`).
         Act::CheckForUpdates => crate::updater::shared_enabled(),
+        Act::Info => false,
         _ => true,
     }
 }
@@ -438,6 +448,7 @@ pub(crate) fn run(s: &mut App, act: Act, tx: &mut Tx) {
             crate::updater::check_with_dialog(s);
             tx.animated();
         }
+        Act::Info => {}
         Act::Open(url) => {
             crate::open_in::open_external(tx, url);
         }

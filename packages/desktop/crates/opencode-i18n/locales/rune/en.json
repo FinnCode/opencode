@@ -917,5 +917,6 @@
   "rune.slash.translate.description": "Translate English to other languages",
   "rune.picker.modelPrefix": "Model:",
   "rune.settings.appearance.row.screenReader.title": "Screen reader",
-  "rune.settings.appearance.row.screenReader.description": "Announce chat status and enable screen reader support, or detect automatically"
+  "rune.settings.appearance.row.screenReader.description": "Announce chat status and enable screen reader support, or detect automatically",
+  "rune.help.originNotice": "(This app is a modified version of OpenCode)"
 }
