@@ -323,7 +323,7 @@ pub(super) fn context_button(
                         )
                 });
                 // The token unit sits next to the input figure: one size smaller (7 pt) and
-                // padded so it keeps the width the 10 pt unit had, with no background chip.
+                // padded so it keeps the width the 10 pt unit had, with a thin outline and no fill.
                 let unit_font = TextStyle::new(7.0, 440.0).lh(12.0).tracking(-0.02);
                 let unit = Some(
                     el()
@@ -337,6 +337,8 @@ pub(super) fn context_button(
                                 .center()
                                 .h(12.0)
                                 .px(1.0)
+                                .radius(3.0)
+                                .border(0.5, p.border_muted)
                                 .child(
                                     text(opencode_i18n::t!("rune.session.header.tokenUnit"))
                                         .font(unit_font)
