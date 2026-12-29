@@ -21,6 +21,7 @@ const DEFAULT_PREFS = Object.freeze({
     linksInOpenCode: false,
     agentPages: true,
     allowInheritedPermissions: true,
+    isolateTabs: true,
     advanced: false,
     welcomed: false,
     remoteSignIns: false,
@@ -36,6 +37,7 @@ function normalizePreferences(raw) {
         linksInOpenCode: raw.linksInOpenCode === true,
         agentPages: raw.agentPages !== false,
         allowInheritedPermissions: raw.allowInheritedPermissions !== false,
+        isolateTabs: raw.isolateTabs !== false,
         advanced: raw.advanced === true,
         welcomed: raw.welcomed === true,
         remoteSignIns: raw.remoteSignIns === true,
@@ -69,6 +71,12 @@ function settingsEntries(i18n, caps) {
             title: i18n.T("settings.agentPages.title"),
             description: i18n.T("settings.agentPages.description"),
             keywords: "open the browser when the agent shows a page agent preview automatic browser pane tab file",
+        },
+        {
+            id: "settings-browser-isolate-tabs",
+            title: i18n.T("settings.isolateTabs.title"),
+            description: i18n.T("settings.isolateTabs.description"),
+            keywords: "private session isolate tab cookies site data close sign in incognito",
         },
         {
             id: "settings-browser-sites",

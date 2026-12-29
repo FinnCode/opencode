@@ -85,6 +85,8 @@
   "settings.agentPages.description": "智能体为你打开页面或文件时显示标签页",
   "settings.allowInherited.title": "网站有敏感权限时仍允许控制",
   "settings.allowInherited.description": "打开时，即使网站已获得地理位置、剪贴板或通知权限，智能体仍可以控制页面；关闭后在授予这些权限的网站上禁止控制",
+  "settings.isolateTabs.title": "每个标签页使用独立会话",
+  "settings.isolateTabs.description": "打开时，每个标签页分别保存 Cookie 和网站数据，关闭标签页即清除；关闭后所有标签页共享登录状态",
   "settings.import.title": "从其他浏览器导入",
   "settings.import.none": "未在这台电脑上找到其他浏览器",
   "settings.import.open": "导入",

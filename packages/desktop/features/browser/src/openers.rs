@@ -565,6 +565,10 @@ pub(super) fn drain_browser_popups(app: &mut dyn BrowserSurfaceHost) -> bool {
             let owner = about_tab
                 .and_then(|t| browser_tab_owner(app, t).map(|(k, s)| (k.clone(), s.to_owned())))
                 .or_else(|| app.routed_session().map(|(server, id)| (server.clone(), id.to_owned())));
+            let popup_ctx = owner
+                .as_ref()
+                .map(|(srv, sid)| app.browser_context_for_session_for(Some(srv), Some(sid)))
+                .unwrap_or(browser_pane::ContextKind::Default);
             if allowed_ext {
                 let new_id = app.browser_mut().host.open_extension_page_tab(&popup.url);
                 if let Some((srv, sid)) = owner {
@@ -580,11 +584,11 @@ pub(super) fn drain_browser_popups(app: &mut dyn BrowserSurfaceHost) -> bool {
                     let owner_srv = owner.as_ref().map(|(k, _)| k);
                     let sid = owner.as_ref().map(|(_, s)| s.as_str());
                     let _ = open_new_browser_tab_beside_for(app,
-                        owner_srv, sid, &popup.url, opener, !popup.background, browser_pane::ContextKind::Default, None,
+                        owner_srv, sid, &popup.url, opener, !popup.background, popup_ctx, None,
                     );
                 } else if let Some((srv, sid)) = owner {
                     let new_id = app.browser_mut().host.open_tab_with_context(
-                        &popup.url, Vec::new(), browser_pane::ContextKind::Default, false, false,
+                        &popup.url, Vec::new(), popup_ctx, false, false,
                     );
                     attach_browser_tab_to_session_for(app, Some(&srv), Some(&sid), new_id, None, !popup.background);
                 }

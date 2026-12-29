@@ -173,6 +173,8 @@
   "settings.agentPages.description": "Show the tab when the agent opens a page or file for you",
   "settings.allowInherited.title": "Allow control when a site has sensitive permissions",
   "settings.allowInherited.description": "On, the agent can still control a page whose site already has location, clipboard, or notification access; off, control is blocked on sites granted those permissions",
+  "settings.isolateTabs.title": "Use a separate session for each tab",
+  "settings.isolateTabs.description": "On, each tab keeps its own cookies and site data, cleared when the tab closes; off, all tabs share sign-ins",
   "settings.import.title": "Import from another browser",
   "settings.import.none": "No other browser found on this computer",
   "settings.import.open": "Import",

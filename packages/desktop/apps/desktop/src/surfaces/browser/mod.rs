@@ -307,6 +307,11 @@ mod native {
             browser_pref_bool("agentPages", true)
         }
 
+        /// Whether each normal browser tab gets its own ephemeral session (`Settings > Browser > isolateTabs`, default `true`).
+        pub(crate) fn browser_isolate_tabs(&self) -> bool {
+            browser_pref_bool("isolateTabs", true)
+        }
+
         /// No engine can drive live tabs in this build (`Unsupported` or `Fault::NotPublished`).
         pub(crate) fn browser_unsupported(&self) -> bool {
             !self.use_mock_browser() && matches!(
@@ -469,7 +474,11 @@ mod native {
                     crate::servers::runtime::own_server().is_none_or(|own| own.is_local())
                 };
             if same_machine {
-                browser_pane::ContextKind::Default
+                if self.browser_isolate_tabs() {
+                    browser_pane::ContextKind::Private
+                } else {
+                    browser_pane::ContextKind::Default
+                }
             } else {
                 let id = server.as_str();
                 browser_pane::ContextKind::RemoteServer {
@@ -483,14 +492,17 @@ mod native {
         /// Context and optional `TabDriver` inherited by a pop-up or "Open link/image in new tab"
         /// triggered from `opener_tab_id`:
         /// - Live `RemoteServer` opener -> same `RemoteServer` with current registered loopback proxy.
-        /// - Live `Preview` / `Artifact` / `Private` opener -> fresh `ContextKind::Private`.
-        /// - Live `Default` opener -> `ContextKind::Default` (never active server).
+        /// - With `isolateTabs` on (default): `Preview` / `Artifact` / `Private` / non-preview `Default`
+        ///   opener -> fresh `ContextKind::Private` (so the popup never joins a shared session).
+        /// - With `isolateTabs` off: Live `Preview` / `Artifact` / `Private` opener -> fresh
+        ///   `ContextKind::Private`; Live `Default` opener -> `ContextKind::Default` (never active server).
         /// - Already-closed opener -> `None` (refuse the open; NEVER downgrade to direct `Private`).
         pub fn browser_context_for_opener(
             &self,
             opener_tab_id: u64,
         ) -> Option<(Option<browser_pane::TabDriver>, browser_pane::ContextKind)> {
             let t = self.workspace_panes.browser.host.tab(opener_tab_id)?;
+            let isolate = self.browser_isolate_tabs();
             let ctx = match &t.context {
                 browser_pane::ContextKind::RemoteServer { server_id, proxy } => {
                     let sid = server_id.trim();
@@ -499,6 +511,7 @@ mod native {
                         proxy: self.workspace_panes.browser.host.remote_proxy(sid).cloned().or_else(|| proxy.clone()),
                     }
                 }
+                _ if isolate => browser_pane::ContextKind::Private,
                 browser_pane::ContextKind::Default if t.preview.is_none() => browser_pane::ContextKind::Default,
                 _ => browser_pane::ContextKind::Private,
             };
