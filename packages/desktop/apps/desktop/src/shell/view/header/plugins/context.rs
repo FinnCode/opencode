@@ -210,7 +210,9 @@ pub(super) fn context_button(
             let tokens_text = usage.reading.total().map(compact_count);
             let in_text = compact_count(usage.tokens.input());
             let out_text = compact_count(usage.tokens.output());
-            let show_tokens = usage.tokens.input() > 0 || usage.tokens.output() > 0;
+            // Mirror native cost visibility: shown for paid/unknown models even at zero (a fresh
+            // fork), hidden at zero spend for free and OpenCode Go models.
+            let show_tokens = usage.show_cost;
             let mut spoken = label.as_ref().to_owned();
             if let Some(tok) = tokens_text.as_deref() {
                 spoken.push_str(", ");
@@ -323,7 +325,7 @@ pub(super) fn context_button(
                         )
                 });
                 // The token unit sits next to the input figure: one size smaller (7 pt) and
-                // padded so it keeps the width the 10 pt unit had, with a thin outline and no fill.
+                // padded so it keeps the width the 10 pt unit had, with no background chip.
                 let unit_font = TextStyle::new(7.0, 440.0).lh(12.0).tracking(-0.02);
                 let unit = Some(
                     el()
@@ -337,8 +339,6 @@ pub(super) fn context_button(
                                 .center()
                                 .h(12.0)
                                 .px(1.0)
-                                .radius(3.0)
-                                .border(0.5, p.border_muted)
                                 .child(
                                     text(opencode_i18n::t!("rune.session.header.tokenUnit"))
                                         .font(unit_font)
