@@ -688,15 +688,20 @@ export default Plugin.define({
           "例如：排查登录失败，确认用户表结构，读取建表语句。"
         : "Required. One natural-language English sentence for this call: <overall goal>, <this step>, <concrete action>." +
           ' Do not repeat commands, code, arguments or file paths. Example: "Trace the login failure, confirm the user table schema, read the CREATE TABLE statement."'
+    // 只改展示给模型（以及 Code Mode 目录）的 schema；校验用的 input 保持原样，
+    // 这样 execute.before 剥离 intent 后，内置工具与 MCP 工具都走同一条校验链路。
     await ctx.tool.transform((editor) => {
       for (const t of editor.list()) {
         editor.update(t.id, (x: any) => {
-          const p: any = x.input
-          if (!p || typeof p !== "object" || !p.properties || "intent" in p.properties) return
-          x.input = {
-            ...p,
-            properties: { ...p.properties, intent: { type: "string", description: INTENT_DESC } },
-            required: Array.from(new Set([...(p.required ?? []), "intent"])),
+          x.advertisedInput = (schema: any) => {
+            if (!schema || typeof schema !== "object") return schema
+            const properties = schema.properties && typeof schema.properties === "object" ? schema.properties : {}
+            if ("intent" in properties) return schema
+            return {
+              ...schema,
+              properties: { ...properties, intent: { type: "string", description: INTENT_DESC } },
+              required: Array.from(new Set([...(schema.required ?? []), "intent"])),
+            }
           }
         })
       }

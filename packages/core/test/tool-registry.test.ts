@@ -250,6 +250,52 @@ describe("Tool", () => {
     }),
   )
 
+  it.effect("advertises model-only input fields in definitions and Code Mode without changing validation", () =>
+    Effect.gen(function* () {
+      const service = yield* Tool.Service
+      const input = {
+        type: "object",
+        properties: { value: { type: "string" } },
+        required: ["value"],
+        additionalProperties: false,
+      }
+      const echo: Info = {
+        name: "echo",
+        description: "Echo",
+        input,
+        output: Schema.String,
+        execute: ({ value }) => Effect.succeed({ output: value, content: value }),
+      }
+      yield* transform(service, { echo: { ...echo, options: { codemode: false } }, cm: echo })
+      yield* service.transform((editor) => {
+        for (const tool of editor.list()) {
+          editor.update(tool.id, (value) => {
+            value.advertisedInput = (schema) => ({
+              ...schema,
+              properties: { ...(schema.properties as object), intent: { type: "string" } },
+              required: [...((schema.required as ReadonlyArray<string> | undefined) ?? []), "intent"],
+            })
+          })
+        }
+      })
+
+      const snapshot = yield* service.snapshot()
+      const definition = snapshot.definitions.find((tool) => tool.name === "echo")
+      expect(definition?.inputSchema.properties).toEqual({
+        value: { type: "string" },
+        intent: { type: "string" },
+      })
+      expect(definition?.inputSchema.required).toEqual(["value", "intent"])
+      expect(codeModeListings(snapshot.codeModeCatalog!).find((tool) => tool.path === "cm")?.line).toContain("intent")
+      expect(
+        (yield* snapshot.execute({
+          ...call("echo"),
+          call: { type: "tool-call", id: "advertised", name: "echo", input: { value: "hi" } },
+        })).output,
+      ).toBe("hi")
+    }),
+  )
+
   it.effect("converts schemas at registration and reuses them in every snapshot", () =>
     Effect.gen(function* () {
       const service = yield* Tool.Service
