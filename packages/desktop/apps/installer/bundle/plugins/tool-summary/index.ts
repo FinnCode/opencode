@@ -282,8 +282,8 @@ const TOOL_PROMPTS: ToolPrompt[] = [
   },
   {
     match: "opencode*",
-    zh: "OpenCode 自身管理。当前行按动作写，例如「重命名会话」「移动会话」「创建工作树」「列出工作树」「移除工作树」。",
-    en: 'OpenCode self-management. Write the Now line by action, e.g. "rename session", "move session", "create worktree", "list worktrees", "remove worktree".',
+    zh: "OpenWork 自身管理。当前行按动作写，例如「重命名会话」「移动会话」「创建工作树」「列出工作树」「移除工作树」。",
+    en: 'OpenWork self-management. Write the Now line by action, e.g. "rename session", "move session", "create worktree", "list worktrees", "remove worktree".',
   },
   {
     match: "read-doc",

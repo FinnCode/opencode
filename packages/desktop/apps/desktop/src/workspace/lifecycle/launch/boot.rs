@@ -619,7 +619,7 @@ pub(super) fn spawn_probe_waking(s: &App, beta_tabs: bool, fallback_fixture: boo
                 if fallback {
                     Ready::default()
                 } else {
-                    let msg = start_err.unwrap_or_else(|| format!("No OpenCode server responded at {}", actual.base));
+                    let msg = start_err.unwrap_or_else(|| format!("No OpenWork server responded at {}", actual.base));
                     Ready { server: Some(actual), first: Some(Err(msg)), ..Default::default() }
                 }
             } else {

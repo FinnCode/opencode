@@ -48,7 +48,7 @@ fn brand_wordmark(p: &Pal) -> El {
     let h = 42.0 * k;
     let stem: Color = p.text.alpha(if p.dark { 0.28 } else { 0.22 });
     let weak: Color = p.text.alpha(if p.dark { 0.12 } else { 0.08 });
-    let mut logo = el().key("server-connect-brand").role("img").label("OpenCode").size(w, h).dir(Direction::Ltr);
+    let mut logo = el().key("server-connect-brand").role("img").label("OpenWork").size(w, h).dir(Direction::Ltr);
     for (x, y, rw, rh, counter) in RECTS {
         logo = logo.child(el().absolute(x * k, y * k).size(rw * k, rh * k).fill(if counter { weak } else { stem }));
     }

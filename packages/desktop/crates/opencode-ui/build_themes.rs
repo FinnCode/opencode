@@ -15,7 +15,7 @@ use crate::{
     write_if_changed,
 };
 
-const DEFAULT_THEME_NAME: &str = "OpenCode";
+const DEFAULT_THEME_NAME: &str = "OpenWork";
 const FIXED_VAL_LEN: usize = 9;
 
 struct ThemeSpan {
