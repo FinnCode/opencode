@@ -251,6 +251,82 @@ if ($Payload) {
     $configBundle = Join-Path $root 'apps/installer/bundle'
     if (-not (Test-Path -LiteralPath $configBundle -PathType Container)) { throw "missing config bundle: $configBundle" }
     Copy-Item -LiteralPath $configBundle -Destination (Join-Path $stage 'work-config') -Recurse
+    # The prebuilt npm cache generation for `oh-my-opencode-slim` (the bundle's npm package). The
+    # setup copies it into the user's cache folder so plugins load on a machine with no Node/npm/
+    # Python and without reaching the npm registry (`apps/installer/src/install/config.rs`).
+    $npmCacheSource = if ($env:OPENCODE_WORK_NPM_CACHE) { $env:OPENCODE_WORK_NPM_CACHE } else {
+        Join-Path $env:USERPROFILE '.cache/opencode/npm/oh-my-opencode-slim@latest'
+    }
+    if (Test-Path -LiteralPath $npmCacheSource -PathType Container) {
+        $generations = @(Get-ChildItem -LiteralPath $npmCacheSource -Directory | Where-Object { $_.Name -match '^\d+$' } | Sort-Object { [long]$_.Name })
+        if ($generations.Count -eq 0) { throw "no numeric npm cache generation in $npmCacheSource" }
+        $generation = $generations[-1]
+        $npmCacheDst = Join-Path $stage 'work-npm-cache/oh-my-opencode-slim@latest'
+        New-Item -ItemType Directory -Force $npmCacheDst | Out-Null
+        Copy-Item -LiteralPath $generation.FullName -Destination (Join-Path $npmCacheDst $generation.Name) -Recurse
+        Write-Host "staged npm cache generation $($generation.Name)"
+    } else {
+        Write-Warning "no prebuilt npm cache at $npmCacheSource (set OPENCODE_WORK_NPM_CACHE); the installed plugins will fetch oh-my-opencode-slim from npm at first launch"
+    }
+    # The built-in shell runtime (OpenWork only): MinGit's `usr` tree (bash + coreutils, with
+    # `sh.exe` copied to `bash.exe`) and the Python embeddable, staged as `work-runtime/`. The
+    # setup leaves it beside the app, `work-config`'s `opencode.json` points `shell` at the
+    # bundled bash (`apps/installer/src/install/config.rs`), and the desktop app puts
+    # `mingit/usr/bin` and `python` on PATH (`apps/desktop/src/config_env.rs`), so the shell tool
+    # runs bash with coreutils and `python` on a machine with no host tools. Archives come from
+    # OPENCODE_WORK_MINGIT_ZIP / OPENCODE_WORK_PYTHON_ZIP when set, else from the cache or download.
+    if ($Arch -ne 'x64') {
+        Write-Warning "the built-in shell runtime is x64 only; skipping work-runtime for $Arch"
+    } else {
+        $runtimeCache = if ($env:OPENCODE_WORK_RUNTIME_CACHE) { $env:OPENCODE_WORK_RUNTIME_CACHE } else {
+            Join-Path $env:USERPROFILE '.cache/openwork/runtime'
+        }
+        New-Item -ItemType Directory -Force $runtimeCache | Out-Null
+        $resolveRuntime = {
+            param([string]$Override, [string]$FileName, [string]$Url)
+            if ($Override) {
+                if (-not (Test-Path -LiteralPath $Override -PathType Leaf)) { throw "missing runtime archive: $Override" }
+                return (Resolve-Path -LiteralPath $Override).Path
+            }
+            $path = Join-Path $runtimeCache $FileName
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+                Write-Host "downloading $FileName"
+                & curl.exe -fsSL --retry 3 --max-time 600 -o $path $Url
+                if ($LASTEXITCODE -ne 0) {
+                    Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+                    throw "downloading $FileName failed"
+                }
+            }
+            return $path
+        }
+        $mingitZip = & $resolveRuntime $env:OPENCODE_WORK_MINGIT_ZIP 'MinGit-2.55.0.3-64-bit.zip' `
+            'https://github.com/git-for-windows/git/releases/download/v2.55.0.windows.3/MinGit-2.55.0.3-64-bit.zip'
+        $pythonZip = & $resolveRuntime $env:OPENCODE_WORK_PYTHON_ZIP 'python-3.12.10-embed-amd64.zip' `
+            'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'
+        $runtimeTmp = Join-Path ([IO.Path]::GetTempPath()) "openwork-runtime-$PID"
+        Remove-Item -LiteralPath $runtimeTmp -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force (Join-Path $runtimeTmp 'mingit'), (Join-Path $runtimeTmp 'python') | Out-Null
+        & "$env:SystemRoot\System32\tar.exe" -xf $mingitZip -C (Join-Path $runtimeTmp 'mingit')
+        if ($LASTEXITCODE -ne 0) { throw "extracting $mingitZip failed" }
+        & "$env:SystemRoot\System32\tar.exe" -xf $pythonZip -C (Join-Path $runtimeTmp 'python')
+        if ($LASTEXITCODE -ne 0) { throw "extracting $pythonZip failed" }
+        $mingitSrc = Join-Path $runtimeTmp 'mingit'
+        $mingitDst = Join-Path $stage 'work-runtime/mingit'
+        New-Item -ItemType Directory -Force $mingitDst | Out-Null
+        # Only bash's tree is needed: `usr` (bash + coreutils + msys runtime) and `etc`.
+        Copy-Item -LiteralPath (Join-Path $mingitSrc 'usr') -Destination (Join-Path $mingitDst 'usr') -Recurse
+        Copy-Item -LiteralPath (Join-Path $mingitSrc 'etc') -Destination (Join-Path $mingitDst 'etc') -Recurse
+        if (Test-Path -LiteralPath (Join-Path $mingitSrc 'LICENSE.txt') -PathType Leaf) {
+            Copy-Item -LiteralPath (Join-Path $mingitSrc 'LICENSE.txt') -Destination $mingitDst
+        }
+        $sh = Join-Path $mingitDst 'usr/bin/sh.exe'
+        if (-not (Test-Path -LiteralPath $sh -PathType Leaf)) { throw "MinGit archive has no usr/bin/sh.exe: $mingitZip" }
+        # MinGit's `sh.exe` is GNU bash under the `sh` name; expose it as `bash.exe` for the `shell` config.
+        Copy-Item -LiteralPath $sh -Destination (Join-Path $mingitDst 'usr/bin/bash.exe') -Force
+        Copy-Item -LiteralPath (Join-Path $runtimeTmp 'python') -Destination (Join-Path $stage 'work-runtime/python') -Recurse
+        Remove-Item -LiteralPath $runtimeTmp -Recurse -Force
+        Write-Host 'staged shell runtime (bash + Python embeddable)'
+    }
     # The browser engine (OpenWork only): the setup installs it into the Work-specific engine
     # folder on install (`apps/installer/src/install/engine.rs`), so the browser works on first
     # launch without a download. `OPENCODE_WORK_ENGINE` names a built engine version folder

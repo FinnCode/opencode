@@ -12,6 +12,7 @@ use std::path::PathBuf;
 /// `run_native` calls this before any thread or child process exists; a `RUNE_DIRS_ROOT` run, a
 /// harness or a test that names its own directory keeps it.
 pub fn pin() {
+    prepend_bundled_runtime();
     let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) else {
         return;
     };
@@ -46,6 +47,40 @@ pub fn pin() {
     // with an unmodified one. Turn the updater off for this process and every child (the bundled
     // CLI reads the same variable for its own updater). `apply.rs` has no path to a release here.
     pin_var_always("OPENCODE_DISABLE_AUTOUPDATE", "1");
+}
+
+/// Puts the bundled shell runtime beside the app on PATH: the MinGit `usr/bin` folder (bash's
+/// coreutils) and the Python embeddable (`python`). `work-config` points the shell tool's `shell`
+/// at the bundled bash, and this makes `ls`, `sed` and `python` work inside it on a machine with
+/// no host tools. Folders that are not installed are skipped, so dev builds and macOS/Linux are
+/// unaffected.
+fn prepend_bundled_runtime() {
+    let Some(root) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
+    else {
+        return;
+    };
+    let runtime = root.join("work-runtime");
+    let mut dirs = vec![
+        runtime.join("python"),
+        runtime.join("mingit").join("usr").join("bin"),
+    ];
+    dirs.retain(|dir| dir.is_dir());
+    if dirs.is_empty() {
+        return;
+    }
+    if let Some(current) = std::env::var_os("PATH") {
+        dirs.extend(std::env::split_paths(&current));
+    }
+    let Ok(joined) = std::env::join_paths(dirs) else {
+        return;
+    };
+    // SAFETY: `run_native` calls `pin` before the process starts any other thread.
+    #[allow(unsafe_code)]
+    unsafe {
+        std::env::set_var("PATH", joined);
+    }
 }
 
 /// Sets `key` to `value`, overriding whatever the caller's environment had.

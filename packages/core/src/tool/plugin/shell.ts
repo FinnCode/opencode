@@ -7,6 +7,7 @@ import { ID } from "@opencode/schema/shell"
 import type { Shell as ShellSchema } from "@opencode/schema/shell"
 import { ShellPersistent } from "@opencode/schema/shell-persistent"
 import { Tool } from "@opencode/schema/tool"
+import { existsSync } from "fs"
 import path from "path"
 import { Clock, Deferred, Effect, Exit, Fiber, Option, PlatformError, Schema, Stream, Struct } from "effect"
 import { Agent } from "../../agent.js"
@@ -51,10 +52,11 @@ const OS =
       : process.platform === "linux"
         ? "Linux"
         : process.platform
-const description = (shell?: string, codeMode = false, codeModeTimeout = false, persistent = false) =>
+const description = (shell?: string, codeMode = false, codeModeTimeout = false, persistent = false, python = false) =>
   [
     "Execute a shell command and return its output.",
     ...(shell ? [`Commands run on ${OS} using ${shell}.`] : []),
+    ...(python ? ["This shell also provides Python 3 as `python`."] : []),
     "Quote file paths containing spaces or special characters.",
     "Prefer dedicated tools over shell commands when possible.",
     "When output is large, the full result is saved to a file and a truncated preview is returned.",
@@ -930,7 +932,14 @@ export const Plugin = {
     yield* ctx.tool
       .transform((editor) => {
         // Named in both the direct and the Code Mode description, so a model knows the shell either way.
-        const shellName = ShellSelect.name(runSync(compatibleShell))
+        const shellPath = runSync(compatibleShell)
+        const shellName = ShellSelect.name(shellPath)
+        // The OpenWork Windows setup points `shell` at its bundled bash beside the bundled Python
+        // (`work-runtime/mingit/usr/bin/bash.exe` and `work-runtime/python/python.exe`). Name Python
+        // only when that runtime is actually there, so other shells and platforms stay unchanged.
+        const bundledPython =
+          process.platform === "win32" &&
+          existsSync(path.win32.resolve(path.win32.dirname(shellPath), "../../../python/python.exe"))
         const state = flags.current()
         const codeModeTimeout = state.codemode_shell_timeout.enabled
         const join = state.subagent_join.enabled
@@ -941,7 +950,7 @@ export const Plugin = {
             ? {
                 codemode: {
                   pinned: true,
-                  description: description(shellName, true, codeModeTimeout, join),
+                  description: description(shellName, true, codeModeTimeout, join, bundledPython),
                   input: join
                     ? codeModeTimeout
                       ? CodeModePersistentTimeoutInput
@@ -953,7 +962,7 @@ export const Plugin = {
                 },
               }
             : { codemode: false },
-          description: description(shellName, false, false, join),
+          description: description(shellName, false, false, join, bundledPython),
           input: join ? PersistentInput : Input,
           output: StructuredOutput,
           execute,

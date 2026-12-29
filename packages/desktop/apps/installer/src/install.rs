@@ -258,8 +258,11 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
     });
     let changed = changed?;
     location.finish(p, desktop_shortcut, log)?;
-    if !updated && let Err(e) = config::install(root, log) {
+    if let Err(e) = config::install(root, log) {
         log(&format!("bundled config not installed: {e}"));
+    }
+    if let Err(e) = config::install_npm_cache(root, log) {
+        log(&format!("bundled npm cache not installed: {e}"));
     }
     if let Err(e) = engine::install(root, log) {
         log(&format!("bundled browser engine not installed: {e}"));
