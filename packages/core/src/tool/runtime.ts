@@ -49,11 +49,13 @@ const codemodeOverrides = (tool: Tool.Info<any, any>, codemode: boolean) =>
 export const definition = (tool: Tool.Info<any, any>, codemode = false): ToolDefinition => {
   const overrides = codemodeOverrides(tool, codemode)
   const output = overrides?.output ?? tool.output
+  const input = inputJsonSchema(overrides?.input ?? tool.input)
   return {
     type: "tool",
     name: effectiveName(tool),
     description: overrides?.description ?? tool.description,
-    inputSchema: inputJsonSchema(overrides?.input ?? tool.input),
+    // The advertised schema is a copy so an edit never changes the schema validation uses.
+    inputSchema: tool.advertisedInput ? tool.advertisedInput(JSON.parse(JSON.stringify(input))) : input,
     ...(tool.freeform && { freeform: tool.freeform }),
     ...(output === undefined ? {} : { outputSchema: outputJsonSchema(output) }),
   }

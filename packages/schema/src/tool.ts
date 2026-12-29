@@ -152,6 +152,12 @@ export type Info<
 > = {
   readonly name: string
   readonly input: Input
+  /**
+   * Presentation-only edit of the input JSON Schema advertised to the model and listed in Code Mode catalogs.
+   * Receives a copy of the schema; validation always uses `input`, so model-only fields added here must be
+   * removed by execution hooks before the tool runs.
+   */
+  readonly advertisedInput?: (schema: JsonSchema.JsonSchema) => JsonSchema.JsonSchema
   readonly freeform?: Freeform
   readonly description: string
   /** A plain function, `Tool.idempotent(fn)` or `Tool.durable({ start, wait, cancel })`. */
