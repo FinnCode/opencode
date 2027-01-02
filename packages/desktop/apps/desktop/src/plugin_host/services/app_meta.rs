@@ -1,7 +1,8 @@
 //! Host-level metadata and state for Contract 1.15 `App` & `Workspace` features:
 //! - Window visibility state machine (`App.VisibilityChanged`) stored in an `opencode_kernel::Slot`
 //! - Memoized per-plugin `PluginDataDir` (`<data>/plugin-data/<id>`) and random-suffixed `0700` `TempDir`
-//! - Cached `App:PluginOptions()` from `/api/config` + local `opencode.json` / `opencode.jsonc`
+//! - Cached `App:PluginOptions()` from `/api/config` + local `openwork.json` / `openwork.jsonc`
+//!   (legacy `opencode.json` / `opencode.jsonc` stay readable)
 //! - `App:SetBadge(count?)` keyed per `(half_token, vm)` feeding `windows::taskbar`
 //! - Process-wide `App.HostWindowClosed` and `Workspace.Removed` event rings
 
@@ -359,7 +360,7 @@ pub fn workspace_removed_since(after_seq: u64) -> (u64, Vec<(String, String)>) {
     })
 }
 
-// ── Plugin options from opencode.json / /api/config ──────────────────────────────────────────────
+// ── Plugin options from openwork.json / /api/config ────────────────────────────────────────────────
 
 #[derive(Default)]
 struct ServerOptions {
@@ -382,7 +383,7 @@ static LOCAL_OPTIONS_REV: std::sync::atomic::AtomicU64 = std::sync::atomic::Atom
 #[cfg(not(target_arch = "wasm32"))]
 static LOCAL_OPTIONS: Mutex<Option<CachedLocalOptions>> = Mutex::new(None);
 
-/// Marks cached local `opencode.json` plugin options stale so the next read re-checks file mtimes.
+/// Marks cached local `openwork.json` plugin options stale so the next read re-checks file mtimes.
 pub fn invalidate_local_options() {
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -455,7 +456,7 @@ pub fn update_from_config_str(content_id: u64, raw: &str) {
     guard.content_id = content_id;
 }
 
-/// Returns the user-configured options object for `plugin_id` from cached `opencode.json` +
+/// Returns the user-configured options object for `plugin_id` from cached `openwork.json` +
 /// `/api/config`, or an empty JSON object `{}` when none are configured (zero disk I/O after
 /// first read).
 pub fn plugin_options(plugin_id: &str) -> Value {
@@ -562,7 +563,10 @@ fn local_option_dirs() -> Vec<PathBuf> {
     }
     let home = crate::dirs::home();
     if !home.is_empty() {
+        // Legacy config folder stays readable so an existing `opencode.json` keeps applying
+        // until the user's config moves to `~/.config/openwork`.
         push_last(PathBuf::from(&home).join(".config").join("opencode"));
+        push_last(PathBuf::from(&home).join(".config").join("openwork"));
     }
     if let Some(cfg) = crate::dirs::config() {
         push_last(cfg);
@@ -570,12 +574,16 @@ fn local_option_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+/// Config file names read in each option folder: the Work name, with official OpenCode's
+/// `opencode.json` / `opencode.jsonc` kept as a lower-precedence fallback.
+const LOCAL_OPTION_FILES: [&str; 4] = ["opencode.json", "opencode.jsonc", "openwork.json", "openwork.jsonc"];
+
 #[cfg(not(target_arch = "wasm32"))]
 fn local_options_stamp() -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::hash::DefaultHasher::new();
     for dir in local_option_dirs() {
-        for name in ["opencode.json", "opencode.jsonc"] {
+        for name in LOCAL_OPTION_FILES {
             let path = dir.join(name);
             path.hash(&mut h);
             if let Ok(meta) = std::fs::metadata(&path) {
@@ -598,7 +606,7 @@ fn local_options_stamp() -> u64 {
 fn load_all_local_options() -> BTreeMap<String, Value> {
     let mut merged: BTreeMap<String, Value> = BTreeMap::new();
     for dir in local_option_dirs() {
-        for name in ["opencode.json", "opencode.jsonc"] {
+        for name in LOCAL_OPTION_FILES {
             let path = dir.join(name);
             let Ok(raw) = std::fs::read_to_string(&path) else { continue };
             // All four keys read by `extract_plugin_options` (`plugin_options`, `pluginOptions`,

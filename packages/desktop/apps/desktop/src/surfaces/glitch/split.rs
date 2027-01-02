@@ -317,12 +317,12 @@ fn retry_load(s: &mut App, tx: &mut Tx) {
     if ready_module(s).is_some() { poll(s, tx); }
 }
 
-/// Where a bundle goes: `<data dir>/rune-opencode/glitches/<ms>`, or the temp folder in tests
+/// Where a bundle goes: `<data dir>/rune-openwork/glitches/<ms>`, or the temp folder in tests
 /// and headless runs.
 #[cfg(not(target_arch = "wasm32"))]
 fn bundle_dir(s: &App) -> PathBuf {
     let base = if s.persists() { crate::dirs::data() } else { None };
-    base.unwrap_or_else(|| std::env::temp_dir().join("rune-opencode")).join("glitches").join(crate::wall_ms().to_string())
+    base.unwrap_or_else(|| std::env::temp_dir().join("rune-openwork")).join("glitches").join(crate::wall_ms().to_string())
 }
 
 /// On the web there is no local filesystem for path attachments: build the rewind summary in

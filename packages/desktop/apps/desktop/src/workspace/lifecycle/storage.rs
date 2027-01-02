@@ -1,5 +1,5 @@
 //! The app's own state in one SQLite database, as Desktop keeps its (`packages/desktop/AGENTS.md:22`,
-//! `src/main/storage/index.ts`): `opencode_storage` opens `opencode.sqlite` on its own thread as
+//! `src/main/storage/index.ts`): `opencode_storage` opens `openwork.sqlite` on its own thread as
 //! the first thing `main` does, hands the first frame its state in one read (the boot packet),
 //! and from then on every read comes from memory and every write goes behind, coalesced on the
 //! storage thread by `opencode_storage`'s write-behind timers (`STATE_MS`/`DOCS_MS`/`WINDOWS_MS`).

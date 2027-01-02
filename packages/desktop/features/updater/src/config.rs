@@ -26,7 +26,7 @@ pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL"
 
 const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
 pub(crate) const LEGACY_ENV_PREFIX: &str = "OPENCODE_UPDATE";
-const HELPER_PREFIX: &str = "opencode-update-helper-";
+const HELPER_PREFIX: &str = "openwork-update-helper-";
 
 pub(crate) const GUI_EXE_NAMES: &[&str] = &[
     "OpenCode",
@@ -46,6 +46,11 @@ pub(crate) const EXCLUDED_SIBLING_BINARIES: &[&str] = &[
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) const PREWARM_DATA_FILES: &[&str] = &[
+    "openwork.sqlite",
+    "openwork.sqlite-wal",
+    "openwork.sqlite-shm",
+    "openwork.sqlite-boot",
+    "openwork.sqlite-handoff",
     "opencode.sqlite",
     "opencode.sqlite-wal",
     "opencode.sqlite-shm",

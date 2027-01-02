@@ -32,7 +32,7 @@ pub struct Half {
     pub tier: crate::plugin_host::Tier,
     /// Effective capability bitmask (refreshed when an updated `plugin.toml` reloads).
     pub capabilities: Cell<CapabilitySet>,
-    /// Package / host-supplied options merged with `opencode.json` for `ctx.options`.
+    /// Package / host-supplied options merged with `openwork.json` (or legacy `opencode.json`) for `ctx.options`.
     pub options: RefCell<Arc<serde_json::Value>>,
     /// Optional provenance label (e.g. npm package name/version) shown in trust UI and Settings.
     pub provenance: RefCell<Option<String>>,
@@ -385,7 +385,7 @@ impl Half {
     }
 
     /// Effective options JSON object for `ctx.options` and `App.PluginOptions()`: merges cached
-    /// `opencode.json` / `/api/config` options with any package-supplied options on this half.
+    /// `openwork.json` / `/api/config` options with any package-supplied options on this half.
     pub fn resolved_options(&self) -> serde_json::Value {
         let mut merged = match crate::plugin_host::services::app_meta::plugin_options(&self.id) {
             serde_json::Value::Object(m) => m,

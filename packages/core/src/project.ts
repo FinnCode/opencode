@@ -335,12 +335,17 @@ const layer = Layer.effect(
         return options?.forkIn ? write.pipe(Effect.forkIn(options.forkIn), Effect.asVoid) : write
       })
 
-    const cached = Effect.fnUntraced(function* (dir: string) {
-      return yield* fs.readFileString(path.join(dir, "opencode")).pipe(
+    const readCache = (file: string) =>
+      fs.readFileString(file).pipe(
         Effect.map((value) => value.trim()),
         Effect.map((value) => (value && !/[\u0000-\u001f\u007f]/.test(value) ? ID.make(value) : undefined)),
         Effect.orElseSucceed(() => undefined),
       )
+
+    const cached = Effect.fnUntraced(function* (dir: string) {
+      const current = yield* readCache(path.join(dir, "openwork"))
+      if (current) return current
+      return yield* readCache(path.join(dir, "opencode"))
     })
 
     const remote = Effect.fnUntraced(function* (repo: Git.Repository) {

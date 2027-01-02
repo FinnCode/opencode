@@ -152,7 +152,7 @@ use web::Backend;
 pub use web::{BootReport, Opening, StorageConfig, desktop_recent_tabs};
 
 /// Where the app keeps its state, as the app knows it; each backend takes what it uses. Native:
-/// `opencode.sqlite` in `data`, the legacy files there (and the updater's in `updates`) imported
+/// `openwork.sqlite` in `data`, the legacy files there (and the updater's in `updates`) imported
 /// for the cut-over `groups`, a fresh profile seeded from Desktop's `official` folders; the old
 /// files' server addresses are classified with `sidecar` (the app's own server's). Web: the
 /// browser's stores (`sidecar`'s active URL qualifies `"sidecar"` IndexedDB keys so `?server=A`

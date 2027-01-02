@@ -5,7 +5,7 @@
 //! durable outbox, the retries and the receipt check are Rune's own (`send_failed.rs`): Desktop
 //! puts a failed prompt back in the composer, where Rune keeps it in the outbox and sends it again.
 //!
-//! A journaled prompt's row is in `opencode.sqlite` (`outbox.rs`), and its write only ever leaves
+//! A journaled prompt's row is in `openwork.sqlite` (`outbox.rs`), and its write only ever leaves
 //! from the storage thread once the row that says `Sending` is durable: a prompt is never on the
 //! wire without a row that makes the next launch check for it, so none is lost or sent twice.
 

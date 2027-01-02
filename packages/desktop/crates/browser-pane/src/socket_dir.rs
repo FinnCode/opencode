@@ -143,9 +143,9 @@ fn try_xdg_runtime_socket(
             runtime_dir.display()
         ));
     }
-    let dir = runtime_dir.join("opencode");
+    let dir = runtime_dir.join("openwork");
     // Validate `runtime_dir` (owned by `uid`, mode `0700`, real directory chain) before creating
-    // `opencode/` so we never traverse a symlink or create directories inside an untrusted folder.
+    // `openwork/` so we never traverse a symlink or create directories inside an untrusted folder.
     validate(&dir, uid)?;
     let mut builder = std::fs::DirBuilder::new();
     builder.mode(0o700);

@@ -132,7 +132,7 @@ impl Scratch {
     fn create() -> Option<Self> {
         use std::hash::{BuildHasher, RandomState};
         let nonce = RandomState::new().hash_one(std::process::id());
-        let path = std::env::temp_dir().join(format!("opencode-rune-seed-{nonce:016x}"));
+        let path = std::env::temp_dir().join(format!("openwork-rune-seed-{nonce:016x}"));
         snapshot::private_dir(&path).ok()?;
         Some(Self(path))
     }

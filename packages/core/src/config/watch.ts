@@ -18,6 +18,7 @@ export const inputs = Effect.fnUntraced(function* (sources: ConfigDiscovery.Sour
     concurrency: "unbounded",
   })
   const roots = [
+    ...(sources.legacySystem ? [sources.legacySystem.path] : []),
     ...(sources.system ? [sources.system.path] : []),
     ...(sources.global ? [sources.global] : []),
     ...sources.project.map((root) => root.path),
@@ -25,7 +26,7 @@ export const inputs = Effect.fnUntraced(function* (sources: ConfigDiscovery.Sour
   const paths = new Set(
     [
       ...roots,
-      ...roots.flatMap((root) => ConfigDiscovery.names.map((name) => path.join(root, name))),
+      ...roots.flatMap((root) => ConfigDiscovery.fileNames.map((name) => path.join(root, name))),
       ...sources.direct,
       ...sources.claude,
       ...sources.agents,
@@ -39,6 +40,7 @@ export const inputs = Effect.fnUntraced(function* (sources: ConfigDiscovery.Sour
 
 export function plan(sources: ConfigDiscovery.Sources) {
   const directories = [
+    ...(sources.legacySystem?.present ? [sources.legacySystem.path] : []),
     ...(sources.system?.present ? [sources.system.path] : []),
     ...(sources.global ? [sources.global] : []),
     ...sources.project.filter((root) => root.present).map((root) => root.path),

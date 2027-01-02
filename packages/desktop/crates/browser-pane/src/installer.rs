@@ -342,15 +342,15 @@ pub fn quit_wait() -> bool {
 
 #[cfg(feature = "engine")]
 pub(crate) fn engine_dirs() -> Option<rune::dirs::AppDirs> {
-    HOME.get().cloned().or_else(|| rune::dirs::AppDirs::new("co.anomaly.opencode"))
+    HOME.get().cloned().or_else(|| rune::dirs::AppDirs::new("co.anomaly.openwork"))
 }
 
 #[cfg(feature = "engine")]
 pub(crate) fn fallback_dir() -> PathBuf {
     #[cfg(unix)]
-    return std::env::temp_dir().join(format!("co.anomaly.opencode-{}", user_id()));
+    return std::env::temp_dir().join(format!("co.anomaly.openwork-{}", user_id()));
     #[cfg(not(unix))]
-    std::env::temp_dir().join("co.anomaly.opencode")
+    std::env::temp_dir().join("co.anomaly.openwork")
 }
 
 #[cfg(all(feature = "engine", unix))]
@@ -676,9 +676,9 @@ fn fit_socket(path: PathBuf) -> Result<PathBuf, &'static str> {
     let hash = hex_sha256_prefix(path.as_os_str().as_encoded_bytes(), 8);
     let tmp = std::env::temp_dir();
     #[cfg(target_os = "linux")]
-    let candidate = tmp.join(format!("opencode-browser-{}", user_id()));
+    let candidate = tmp.join(format!("openwork-browser-{}", user_id()));
     #[cfg(not(target_os = "linux"))]
-    let candidate = tmp.join("opencode-browser");
+    let candidate = tmp.join("openwork-browser");
     let dir = if candidate.as_os_str().len() + SHORT_SOCKET_LEAF <= SOCKET_PATH_MAX { candidate } else { short_socket_dir(&tmp) };
     #[cfg(target_os = "linux")]
     if !crate::socket_dir::is_symlink_free(&dir) { return Err(ERR); }
@@ -689,7 +689,7 @@ fn fit_socket(path: PathBuf) -> Result<PathBuf, &'static str> {
 }
 
 #[cfg(all(feature = "engine", target_os = "linux"))]
-fn short_socket_dir(_tmp: &Path) -> PathBuf { PathBuf::from(format!("/tmp/opencode-browser-{}", user_id())) }
+fn short_socket_dir(_tmp: &Path) -> PathBuf { PathBuf::from(format!("/tmp/openwork-browser-{}", user_id())) }
 
 /// macOS fallback when `TMPDIR` is too long: system per-user temp dir via `confstr`.
 #[cfg(all(feature = "engine", target_os = "macos"))]
@@ -700,7 +700,7 @@ fn short_socket_dir(tmp: &Path) -> PathBuf {
     // SAFETY: confstr writes at most `buf.len()` bytes (NUL included) and returns needed size (0 on failure).
     let n = unsafe { libc::confstr(libc::_CS_DARWIN_USER_TEMP_DIR, buf.as_mut_ptr().cast(), buf.len()) };
     let base = if n > 1 && n <= buf.len() { PathBuf::from(std::ffi::OsStr::from_bytes(&buf[..n - 1])) } else { tmp.to_path_buf() };
-    base.join("opencode-browser")
+    base.join("openwork-browser")
 }
 
 /// Windows fallback when `%TEMP%` is too long: 8.3 short path, or a private short directory.
@@ -713,7 +713,7 @@ fn short_socket_dir(tmp: &Path) -> PathBuf {
     // SAFETY: `wide` is NUL-terminated; `GetShortPathNameW` writes at most `buf.len()` UTF-16 units.
     let n = unsafe { windows::Win32::Storage::FileSystem::GetShortPathNameW(windows::core::PCWSTR(wide.as_ptr()), Some(&mut buf)) } as usize;
     let base = if n > 0 && n < buf.len() { PathBuf::from(std::ffi::OsString::from_wide(&buf[..n])) } else { tmp.to_path_buf() };
-    let short = base.join("opencode-browser");
+    let short = base.join("openwork-browser");
     if short.as_os_str().len() + SHORT_SOCKET_LEAF <= SOCKET_PATH_MAX {
         return short;
     }

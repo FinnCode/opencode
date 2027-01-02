@@ -5,6 +5,7 @@
 //!   reads arbitrary host filesystem paths named in tool arguments.
 //! - Writes staged bytes strictly under `<profile>/opencode-page-uploads/<host_tab_id>/<file_id>/`
 //!   with an ownership marker (`.opencode-page-uploads`) and Windows reserved-name sanitization.
+//!   The directory names are pinned by `apps/browser-engine` (`agent.rs`), so they stay unchanged.
 //! - Engine re-verifies every path canonically before calling `DOM.setFileInputFiles` or
 //!   `Input.dispatchDragEvent`.
 

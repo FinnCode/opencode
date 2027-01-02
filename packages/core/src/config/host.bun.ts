@@ -24,23 +24,27 @@ function readWindowsDirectory() {
 }
 
 /**
- * The `Config` string of `HKLM\SOFTWARE\Policies\opencode` in the 64-bit registry view, or undefined when it isn't
- * set. advapi32 is a KnownDLL, so it always loads from System32.
+ * The `Config` string of `HKLM\SOFTWARE\Policies\openwork` in the 64-bit registry view, falling back to the legacy
+ * `HKLM\SOFTWARE\Policies\opencode` key, or undefined when neither is set. advapi32 is a KnownDLL, so it always loads
+ * from System32.
  */
 let advapi32: ReturnType<typeof openAdvapi32> | undefined
 export async function registryConfig() {
   advapi32 ??= openAdvapi32()
-  const key = Buffer.from("SOFTWARE\\Policies\\opencode\0", "utf16le")
   const value = Buffer.from("Config\0", "utf16le")
   const flags = RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY
   const size = new Uint32Array(1)
-  const status = advapi32.symbols.RegGetValueW(HKEY_LOCAL_MACHINE, key, value, flags, null, null, size)
-  if (status === ERROR_FILE_NOT_FOUND) return
-  if (status !== 0) throw new Error(`RegGetValueW failed with status ${status}`)
-  const data = Buffer.alloc(size[0])
-  const read = advapi32.symbols.RegGetValueW(HKEY_LOCAL_MACHINE, key, value, flags, null, data, size)
-  if (read !== 0) throw new Error(`RegGetValueW failed with status ${read}`)
-  return data.subarray(0, size[0]).toString("utf16le").replace(/\0$/, "")
+  for (const name of ["SOFTWARE\\Policies\\openwork", "SOFTWARE\\Policies\\opencode"]) {
+    const key = Buffer.from(`${name}\0`, "utf16le")
+    const status = advapi32.symbols.RegGetValueW(HKEY_LOCAL_MACHINE, key, value, flags, null, null, size)
+    if (status === ERROR_FILE_NOT_FOUND) continue
+    if (status !== 0) throw new Error(`RegGetValueW failed with status ${status}`)
+    const data = Buffer.alloc(size[0])
+    const read = advapi32.symbols.RegGetValueW(HKEY_LOCAL_MACHINE, key, value, flags, null, data, size)
+    if (read !== 0) throw new Error(`RegGetValueW failed with status ${read}`)
+    return data.subarray(0, size[0]).toString("utf16le").replace(/\0$/, "")
+  }
+  return undefined
 }
 
 // The predefined handle 0x80000002, sign-extended as Windows does.

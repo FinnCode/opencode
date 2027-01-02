@@ -148,7 +148,7 @@ fn apply_loopback_no_proxy(env: &mut BTreeMap<String, String>) {
 }
 
 /// Resolves the CLI's config directory (`packages/desktop/src/main/service/service-options.ts:50-52`,
-/// `opencode#70010`): `OPENCODE_CONFIG_DIR`, else `<XDG_CONFIG_HOME || <home>/.config>/opencode`.
+/// `opencode#70010`): `OPENCODE_CONFIG_DIR`, else `<XDG_CONFIG_HOME || <home>/.config>/openwork`.
 fn config_dir_with(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     if let Some(custom) = var("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
         return Some(PathBuf::from(custom));
@@ -157,7 +157,7 @@ fn config_dir_with(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| rune::dirs::home_from(&var).map(|home| home.join(".config")))?;
-    Some(base.join("opencode"))
+    Some(base.join("openwork"))
 }
 
 #[derive(serde::Deserialize)]

@@ -57,10 +57,10 @@ pub(super) fn adopt_shown(conn: &Connection, p: &BootPacket, now_ms: i64) -> rus
     tx.commit()
 }
 
-/// Moves the damaged file and its WAL to `opencode.damaged-<when>.sqlite` (`-wal`) beside it.
+/// Moves the damaged file and its WAL to `openwork.damaged-<when>.sqlite` (`-wal`) beside it.
 pub(super) fn keep_damaged(path: &std::path::Path, now_ms: i64) -> std::io::Result<std::path::PathBuf> {
     let dir = path.parent().ok_or(std::io::ErrorKind::NotFound)?;
-    let kept = (0..100).map(|n| dir.join(if n == 0 { format!("opencode.damaged-{now_ms}.sqlite") } else { format!("opencode.damaged-{now_ms}-{n}.sqlite") })).find(|p| !p.exists()).ok_or(std::io::ErrorKind::AlreadyExists)?;
+    let kept = (0..100).map(|n| dir.join(if n == 0 { format!("openwork.damaged-{now_ms}.sqlite") } else { format!("openwork.damaged-{now_ms}-{n}.sqlite") })).find(|p| !p.exists()).ok_or(std::io::ErrorKind::AlreadyExists)?;
     std::fs::rename(path, &kept)?;
     let side = |p: &std::path::Path, s: &str| std::path::PathBuf::from(format!("{}{s}", p.display()));
     if side(path, "-wal").exists() {

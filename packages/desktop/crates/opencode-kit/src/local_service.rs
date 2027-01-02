@@ -1,10 +1,10 @@
 //! Discovers the local OpenCode background service when `OPENCODE_SERVER_PASSWORD` is unset, where
 //! OpenCode's own clients look (`@opencode/client` `service-probe.ts`, Desktop's
-//! `background-service.ts`): the service's registration `<state>/opencode/service.json` (`url`,
+//! `background-service.ts`): the service's registration `<state>/openwork/service.json` (`url`,
 //! `password`), with `<state>` = `XDG_STATE_HOME`, else `<home>/.local/state` on every platform
 //! and `<home>` = `USERPROFILE` on Windows; `service-local.json` there for Desktop's local channel
 //! (`OPENCODE_DESKTOP_SERVER_CHANNEL=local`). The CLI's own config (`hostname`, `port`,
-//! `password` in `OPENCODE_CONFIG_DIR`, else `<config>/opencode/service.json`) comes after, for a
+//! `password` in `OPENCODE_CONFIG_DIR`, else `<config>/openwork/service.json`) comes after, for a
 //! service that hasn't registered. Packages can set `OPENCODE_RUNE_SERVICE_FILE` at build time to
 //! match a bundled CLI that uses a different filename for both registration and config.
 
@@ -86,9 +86,9 @@ fn candidate_paths(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     let home = rune_core::dirs::home_from(&var);
     let xdg = |k: &str, fallback: &[&str]| set(k).or_else(|| Some(fallback.iter().fold(home.clone()?, |p, part| p.join(part))));
     [
-        xdg("XDG_STATE_HOME", &[".local", "state"]).map(|d| d.join("opencode").join(registration_filename(&var))),
+        xdg("XDG_STATE_HOME", &[".local", "state"]).map(|d| d.join("openwork").join(registration_filename(&var))),
         set("OPENCODE_CONFIG_DIR").map(|d| d.join(SERVICE_FILE)),
-        xdg("XDG_CONFIG_HOME", &[".config"]).map(|d| d.join("opencode").join(SERVICE_FILE)),
+        xdg("XDG_CONFIG_HOME", &[".config"]).map(|d| d.join("openwork").join(SERVICE_FILE)),
     ]
     .into_iter()
     .flatten()

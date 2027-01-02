@@ -1,7 +1,10 @@
 //! Where OpenWork reads CLI configuration, finds its background service, and keeps its
 //! session data: `~/.config/openwork`, `~/.local/state/openwork` and
-//! `~/.local/share/openwork`, beside official OpenCode's `~/.config/opencode`,
+//! `~/.local/share/openwork/openwork.db`, beside official OpenCode's `~/.config/opencode`,
 //! `~/.local/state/opencode` and `~/.local/share/opencode` instead of inside them.
+//! `XDG_STATE_HOME` and `XDG_DATA_HOME` stay at the machine roots (`~/.local/state`,
+//! `~/.local/share`) because the shared clients append `openwork` themselves; the database
+//! file name follows the app (`openwork.db`) through `OPENCODE_DB`.
 
 use std::path::PathBuf;
 
@@ -17,23 +20,24 @@ pub fn pin() {
         return;
     };
     let home = PathBuf::from(home);
-    // The background service registers `<state>/opencode/service.json` (`opencode-kit::local_service`),
-    // which every OpenCode client reads before anything else. Official OpenCode's app keeps its
-    // service there; without a state folder of our own this app would adopt that service (and its
-    // `~/.config/opencode`) instead of spawning one for `~/.config/openwork`.
+    // The background service registers `<state root>/openwork/service.json`
+    // (`opencode-kit::local_service`), which the shared client reads before anything else.
+    // Official OpenCode's app keeps its service in its own state folder (`~/.local/state/opencode`);
+    // pinning the state root without an app suffix lets the client append `openwork` so this app's
+    // service stays beside official OpenCode's instead of inside it.
     if std::env::var_os("XDG_STATE_HOME").is_none_or(|v| v.is_empty()) {
-        pin_var("XDG_STATE_HOME", &home.join(".local").join("state").join("openwork"));
+        pin_var("XDG_STATE_HOME", &home.join(".local").join("state"));
     }
     // Sessions, message history, attachments and the server's database live under the data root
-    // (`<data>/opencode/opencode.db`). Sharing it with official OpenCode means both servers write
-    // one database, so Work keeps its own copy of the history instead.
+    // (`~/.local/share/openwork/openwork.db`). Official OpenCode keeps its own under
+    // `~/.local/share/opencode`, so Work keeps its copy of the history apart instead of sharing
+    // one database with it.
     if std::env::var_os("XDG_DATA_HOME").is_none_or(|v| v.is_empty()) {
-        pin_var("XDG_DATA_HOME", &home.join(".local").join("share").join("openwork"));
+        pin_var("XDG_DATA_HOME", &home.join(".local").join("share"));
     }
-    // The database file itself is named after OpenCode's channel by default (`opencode.db`), which
-    // reads as official OpenCode's database even though it sits under Work's own data root. Name it
-    // after OpenWork instead so a glance at the path says whose it is; `OPENCODE_DB` takes an
-    // absolute path, so the file lands directly in the data root rather than an `opencode/` folder.
+    // The database file itself is named after the app that owns it (`openwork.db`), so a glance at
+    // the path says whose it is; `OPENCODE_DB` takes an absolute path, so the file lands directly
+    // in Work's data folder instead of reading as OpenCode's database.
     if std::env::var_os("OPENCODE_DB").is_none_or(|v| v.is_empty()) {
         pin_var(
             "OPENCODE_DB",

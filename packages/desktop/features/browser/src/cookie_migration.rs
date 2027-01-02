@@ -2,7 +2,7 @@
 //!
 //! Lifecycle invariants:
 //! - Never runs on app launch and never spawns the CEF browser engine.
-//! - Claims migration atomically in `opencode.sqlite` (`plugin.browser/rune.electronCookiesMigrated`)
+//! - Claims migration atomically in `openwork.sqlite` (`plugin.browser/rune.electronCookiesMigrated`)
 //!   with stale-crash recovery so sibling windows opening simultaneously can never race.
 //! - Runs lazily once the CEF browser engine first reaches `Ready` with cookie support AND Rune's
 //!   live CEF profile confirms `0` non-probe cookies (engine errors defer cleanly without assuming
@@ -142,7 +142,7 @@ pub(super) enum State {
     Sending(Box<SendingState>),
     /// Transiently deferred for this run (e.g. another window holds claim, engine error/lost).
     Deferred,
-    /// Permanently settled (terminal marker already existed or was persisted to `opencode.sqlite`).
+    /// Permanently settled (terminal marker already existed or was persisted to `openwork.sqlite`).
     Settled,
 }
 

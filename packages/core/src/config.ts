@@ -326,7 +326,7 @@ export const layer = (options?: Options) =>
 
       const loadDirectory = Effect.fnUntraced(function* (directory: AbsolutePath, references: Set<string>) {
         return [
-          ...(yield* Effect.forEach(ConfigDiscovery.names, (file) =>
+          ...(yield* Effect.forEach(ConfigDiscovery.fileNames, (file) =>
             loadFile(path.join(directory, file), references),
           ).pipe(Effect.map((configs) => configs.filter((config): config is Document => config !== undefined)))),
           new Directory({ type: "directory", path: directory }),
@@ -366,6 +366,9 @@ export const layer = (options?: Options) =>
         // Policies evaluate in reverse load order, so managed policies split
         // off and load first to keep final file-based authority.
         const managed = [
+          ...(sources.legacySystem?.present
+            ? yield* loadDirectory(sources.legacySystem.path, references).pipe(Effect.orDie)
+            : []),
           ...(sources.system?.present ? yield* loadDirectory(sources.system.path, references).pipe(Effect.orDie) : []),
           ...(sources.preferences ? yield* loadPreferences(sources.preferences, references).pipe(Effect.orDie) : []),
           ...(sources.registry ? yield* loadRegistry(references).pipe(Effect.orDie) : []),
@@ -566,9 +569,13 @@ export const layer = (options?: Options) =>
       const update = Effect.fn("Config.update")(
         function* (patch: Patch) {
           const directory = initial.global ?? AbsolutePath.make(globalService.config)
-          const candidates = ConfigDiscovery.names.map((name) => path.join(directory, name))
-          const filepath =
-            (yield* Effect.filter(candidates, fs.isFile)).at(-1) ?? path.join(directory, "opencode.jsonc")
+          // Prefer an existing file: current names over legacy, and .jsonc over .json within each group.
+          // Writing to an existing legacy `opencode.json[c]` keeps the user's config in one place instead of
+          // splitting it into a new file; only when none exists do we create `openwork.jsonc`.
+          const candidates = [...ConfigDiscovery.legacyNames, ...ConfigDiscovery.names]
+            .toReversed()
+            .map((name) => path.join(directory, name))
+          const filepath = (yield* Effect.filter(candidates, fs.isFile)).at(0) ?? path.join(directory, "openwork.jsonc")
           const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
           const updated = yield* Effect.try({
             try: () => applyPatch(text, patch),

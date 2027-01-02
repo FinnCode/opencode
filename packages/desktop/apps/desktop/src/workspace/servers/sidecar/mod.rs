@@ -686,11 +686,11 @@ fn registration_file(reuse: bool, isolated: bool, env: Option<&BTreeMap<String, 
         if let Some(custom) = var("OPENCODE_DESKTOP_REUSE_SERVICE_FILE").filter(|v| !v.is_empty()) {
             return Some(PathBuf::from(custom));
         }
-        return service::state_dir_with(var).map(|d| d.join("opencode").join("service.json"));
+        return service::state_dir_with(var).map(|d| d.join("openwork").join("service.json"));
     }
     let state = if isolated { host::data_dir()? } else { service::state_dir_with(var)? };
     let name = opencode_kit::local_service::registration_filename(var);
-    Some(state.join("opencode").join(name))
+    Some(state.join("openwork").join(name))
 }
 
 /// BackgroundService.ensure (packages/desktop/src/main/service/background-service.ts:52-156).

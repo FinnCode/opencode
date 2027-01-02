@@ -1,6 +1,6 @@
 //! Bounded connection-reopen recovery when SQLite fails with `SQLITE_IOERR`.
 //!
-//! `opencode.sqlite` runs in WAL mode with `PRAGMA locking_mode = EXCLUSIVE`, keeping the WAL
+//! `openwork.sqlite` runs in WAL mode with `PRAGMA locking_mode = EXCLUSIVE`, keeping the WAL
 //! index in process-private heap memory. If the OS advisory lock is lost (for instance on POSIX
 //! when another descriptor on the database inode closes) and an external `sqlite3` process
 //! checkpoints or truncates `-wal`, the live connection keeps stale WAL-index offsets and fails

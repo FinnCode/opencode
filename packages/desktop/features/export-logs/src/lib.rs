@@ -1,4 +1,4 @@
-//! Export Logs (`Help › Export Logs…`): writes a strictly anonymized `opencode-debug-<UTC>.zip`
+//! Export Logs (`Help › Export Logs…`): writes a strictly anonymized `openwork-debug-<UTC>.zip`
 //! into Downloads containing always-on structured diagnostics (`perf.json`, `system.json`,
 //! `settings.json`, `plugins.json`, `servers.json`, `browser.json`, `crash.json`,
 //! `updater.json`), redacted last-24h logs (`desktop/`, `server-N/`), allowlisted updater apply

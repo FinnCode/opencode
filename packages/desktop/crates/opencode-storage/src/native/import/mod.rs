@@ -113,7 +113,7 @@ pub(crate) struct Deferred {
     pub groups: u32,
     /// The data folder, where the retired folder goes.
     pub dir: Option<PathBuf>,
-    /// Parent directory of OUR `opencode.sqlite`, where temporary seed snapshots live.
+    /// Parent directory of OUR `openwork.sqlite`, where temporary seed snapshots live.
     pub scratch_parent: Option<PathBuf>,
     pub summary: ImportSummary,
 }

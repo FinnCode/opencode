@@ -251,9 +251,17 @@ pub(crate) fn build_linux_config(
         .with_legacy_stage_warm_env("OPENCODE_STAGE_WARM")
         .with_appimage_inner_bin(Some(pkg.to_owned()))
         .with_user_data_sentinel("storage")
+        .with_user_data_sentinel("openwork.sqlite")
         .with_user_data_sentinel("opencode.sqlite")
+        .with_user_data_sentinel("openwork.db")
         .with_user_data_sentinel("opencode.db")
         .with_forbidden_data_dirs(vec![
+            ".openwork".to_owned(),
+            "openwork".to_owned(),
+            "rune-openwork".to_owned(),
+            "rune-openwork.stable".to_owned(),
+            "rune-openwork.beta".to_owned(),
+            "rune-openwork.debug".to_owned(),
             ".opencode".to_owned(),
             "opencode".to_owned(),
             "rune-opencode".to_owned(),

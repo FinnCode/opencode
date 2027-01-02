@@ -340,7 +340,7 @@ mod imp {
                     .set(EncodedPaths::new(
                         dir.join("last-exit.bin"),
                         dir.join("skip-restore.bin"),
-                        dir.join("opencode.sqlite-boot"),
+                        dir.join("openwork.sqlite-boot"),
                     ))
                     .ok();
                 #[cfg(unix)]

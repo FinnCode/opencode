@@ -1,7 +1,7 @@
 {
 // 启用标题自动生成
 "enabled": true,
-// 调试日志：~/.config/opencode/logs/smart-title/custom-YYYY-MM-DD.log
+// 调试日志：~/.config/openwork/logs/smart-title/custom-YYYY-MM-DD.log
 "debug": false,
 // 每轮都重命名（true = 每轮，通常太频繁，默认关闭）
 // 自动生成的标题末尾带归属标记 ⟡；一旦用户在标题里去掉该标记（手动改名），该会话永久不再自动重命名。

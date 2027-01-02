@@ -31,7 +31,7 @@ fn create_sibling_temp(dir: &Path) -> io::Result<(UnlinkGuard, File)> {
     }
     for _ in 0..64 {
         let seq = SAVE_SEQ.fetch_add(1, Ordering::Relaxed);
-        let path = dir.join(format!(".opencode-output-{pid}-{seq}.tmp"));
+        let path = dir.join(format!(".openwork-output-{pid}-{seq}.tmp"));
         match opts.open(&path) {
             Ok(file) => return Ok((UnlinkGuard { path, armed: true }, file)),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,

@@ -217,7 +217,8 @@ pub(super) fn take_outcomes() -> Vec<FetchOutcome> {
 
 /// Resolves a required absolute user home directory for global-only sidecar discovery.
 /// Returns `None` if unavailable so discovery never falls back to an unscoped `dir: None`
-/// request that could leak an adopted daemon's working-directory `.opencode/opencode.json`.
+/// request that could leak an adopted daemon's working-directory `.openwork/openwork.json`
+/// (or legacy `.opencode/opencode.json`).
 pub(super) fn require_home_dir(env: PluginSourcesEnv) -> Option<String> {
     let home = (env.home_dir)();
     let trimmed = home.trim();

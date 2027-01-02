@@ -22,14 +22,14 @@
  * - Compression (a `compaction` message in the session, or a compaction event)
  *   permanently stops auto-renaming AND strips the MARK from the title.
  * - Ownership: the MARK inside the title is the primary record; a small state file
- *   (~/.config/opencode/smart-title-state.json) remembers which sessions the plugin
+ *   (~/.config/openwork/smart-title-state.json) remembers which sessions the plugin
  *   marked and which were declared user-named, so a manual rename (mark removal)
  *   is still honoured after a restart, and old untitled/unmarked sessions are not
  *   re-adopted. Only young unmarked sessions (age <= adoptWindowMinutes) are adopted.
  * - Generates via a temporary child session (parentID), so it works with any configured provider.
- * - Logs to ~/.config/opencode/logs/smart-title/custom-YYYY-MM-DD.log
+ * - Logs to ~/.config/openwork/logs/smart-title/custom-YYYY-MM-DD.log
  *
- * Config: ~/.config/opencode/smart-title.jsonc
+ * Config: ~/.config/openwork/smart-title.jsonc
  */
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "fs"
 import { join } from "path"

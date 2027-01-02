@@ -48,7 +48,7 @@ use crate::{Cmd, FlushReason, FlushReport, Loaded, Storage};
 
 /// Where the database is and what the open needs. Only this type names paths.
 pub struct StorageConfig {
-    /// `opencode.sqlite`, in the app's data folder.
+    /// `openwork.sqlite`, in the app's data folder.
     pub(crate) path: PathBuf,
     /// The folder the files Rune kept before the database live in (`%APPDATA%\rune-opencode`);
     /// none skips the import.
@@ -120,7 +120,7 @@ impl StorageConfig {
         if let Some(updates) = app.updates {
             import = import.updates_dir(updates);
         }
-        Some(StorageConfig::native(data.join("opencode.sqlite"), app.clock).import(import).official(app.official))
+        Some(StorageConfig::native(migrate_legacy_db(&data), app.clock).import(import).official(app.official))
     }
 
     /// Desktop's `userData` folders (`ai.opencode.desktop`, `.beta`, `.dev`) to seed a fresh
@@ -129,6 +129,27 @@ impl StorageConfig {
         self.official = dirs;
         self
     }
+}
+
+/// The app's database path, renaming a pre-rename `opencode.sqlite` (with its `-wal` / `-shm`)
+/// beside it on first open.
+fn migrate_legacy_db(data: &std::path::Path) -> PathBuf {
+    let db = data.join("openwork.sqlite");
+    let legacy = data.join("opencode.sqlite");
+    if db.exists() || !legacy.exists() {
+        return db;
+    }
+    if std::fs::rename(&legacy, &db).is_err() {
+        return db;
+    }
+    for suffix in ["-wal", "-shm"] {
+        let from = data.join(format!("opencode.sqlite{suffix}"));
+        let to = data.join(format!("openwork.sqlite{suffix}"));
+        if from.exists() {
+            std::fs::rename(from, to).ok();
+        }
+    }
+    db
 }
 
 impl Storage {

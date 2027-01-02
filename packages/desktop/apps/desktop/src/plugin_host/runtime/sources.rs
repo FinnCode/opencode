@@ -515,6 +515,8 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
         if let Some(data) = (env.data_dir)() {
             push(Tier::User, data.join("plugins"));
             if let Some(parent) = data.parent() {
+                push(Tier::User, parent.join("rune-openwork").join("plugins"));
+                // Legacy profile folder (`rune-opencode`) stays readable at lower priority.
                 push(Tier::User, parent.join("rune-opencode").join("plugins"));
             }
         }
@@ -523,6 +525,8 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
         } else {
             let home = (env.home_dir)();
             if !home.is_empty() {
+                push(Tier::User, PathBuf::from(&home).join(".config").join("openwork").join("plugins"));
+                // Legacy OpenCode plugin folder stays readable at lower priority.
                 push(Tier::User, PathBuf::from(home).join(".config").join("opencode").join("plugins"));
             }
         }

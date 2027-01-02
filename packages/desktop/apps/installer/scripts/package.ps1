@@ -255,7 +255,10 @@ if ($Payload) {
     # setup copies it into the user's cache folder so plugins load on a machine with no Node/npm/
     # Python and without reaching the npm registry (`apps/installer/src/install/config.rs`).
     $npmCacheSource = if ($env:OPENCODE_WORK_NPM_CACHE) { $env:OPENCODE_WORK_NPM_CACHE } else {
-        Join-Path $env:USERPROFILE '.cache/opencode/npm/oh-my-opencode-slim@latest'
+        $current = Join-Path $env:USERPROFILE '.cache/openwork/npm/oh-my-opencode-slim@latest'
+        if (Test-Path -LiteralPath $current -PathType Container) { $current } else {
+            Join-Path $env:USERPROFILE '.cache/opencode/npm/oh-my-opencode-slim@latest'
+        }
     }
     if (Test-Path -LiteralPath $npmCacheSource -PathType Container) {
         $generations = @(Get-ChildItem -LiteralPath $npmCacheSource -Directory | Where-Object { $_.Name -match '^\d+$' } | Sort-Object { [long]$_.Name })
@@ -270,7 +273,7 @@ if ($Payload) {
     }
     # The built-in shell runtime (OpenWork only): MinGit's `usr` tree (bash + coreutils, with
     # `sh.exe` copied to `bash.exe`) and the Python embeddable, staged as `work-runtime/`. The
-    # setup leaves it beside the app, `work-config`'s `opencode.json` points `shell` at the
+    # setup leaves it beside the app, `work-config`'s `openwork.json` points `shell` at the
     # bundled bash (`apps/installer/src/install/config.rs`), and the desktop app puts
     # `mingit/usr/bin` and `python` on PATH (`apps/desktop/src/config_env.rs`), so the shell tool
     # runs bash with coreutils and `python` on a machine with no host tools. Archives come from

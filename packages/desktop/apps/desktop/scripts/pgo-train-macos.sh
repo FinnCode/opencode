@@ -82,7 +82,7 @@ sealed() {
   mkdir -p "$r/home" "$r/tmp" "$r/xdg/config/opencode" "$r/xdg/state" "$r/xdg/data" "$r/xdg/cache"
   SEAL=(RUNE_DIRS_ROOT="$r" OPENCODE_RUNE_HOME="$r" HOME="$r/home" TMPDIR="$r/tmp" XDG_CONFIG_HOME="$r/xdg/config"
     XDG_STATE_HOME="$r/xdg/state" XDG_DATA_HOME="$r/xdg/data" XDG_CACHE_HOME="$r/xdg/cache"
-    OPENCODE_CONFIG_DIR="$r/xdg/config/opencode" OPENCODE_RUNE_OTEL=0 OPENCODE_BROWSER_MOCK_KEYCHAIN=1
+    OPENCODE_CONFIG_DIR="$r/xdg/config/openwork" OPENCODE_RUNE_OTEL=0 OPENCODE_BROWSER_MOCK_KEYCHAIN=1
     OPENCODE_RUNE_HOLD_UPDATER_DORMANT=1 PATH=/usr/bin:/bin:/usr/sbin:/sbin)
   [ -z "${OPENCODE_SERVER_PASSWORD:-}" ] || SEAL+=(OPENCODE_SERVER_PASSWORD="$OPENCODE_SERVER_PASSWORD")
 }

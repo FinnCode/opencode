@@ -1,5 +1,5 @@
 //! macOS `Install CLI…` app-menu action: links `/usr/local/bin/opencode` (with native macOS
-//! privilege escalation via `osascript` when needed, falling back to `~/.opencode/bin/opencode`
+//! privilege escalation via `osascript` when needed, falling back to `~/.openwork/bin/opencode`
 //! if admin elevation is unavailable) to the app bundle's `Contents/Resources/opencode-cli`.
 
 #[cfg(not(target_os = "macos"))]
@@ -212,7 +212,7 @@ mod macos {
                 format!("{} is a directory", target.display()),
             ));
         }
-        let tmp = dir.join(format!(".opencode-install-{}.tmp", std::process::id()));
+        let tmp = dir.join(format!(".openwork-install-{}.tmp", std::process::id()));
         drop(std::fs::remove_file(&tmp));
         symlink(source, &tmp)?;
         if let Err(err) = std::fs::rename(&tmp, target) {
@@ -238,7 +238,7 @@ mod macos {
   set src to quoted form of (item 1 of argv)
   set dst to quoted form of (item 2 of argv)
   set dir to quoted form of (item 3 of argv)
-  do shell script "src=" & src & "; dest=" & dst & "; dest_dir=" & dir & "; mkdir -p -- \"$dest_dir\" && [ ! -d \"$dest\" ] && tmp_dir=\"$(mktemp -d \"${dest_dir}/.opencode-cli.XXXXXX\")\" && trap 'rm -rf -- \"$tmp_dir\"' EXIT && chmod -- 700 \"$tmp_dir\" && ln -s -- \"$src\" \"$tmp_dir/opencode\" && mv -f -- \"$tmp_dir/opencode\" \"$dest\"" with administrator privileges
+  do shell script "src=" & src & "; dest=" & dst & "; dest_dir=" & dir & "; mkdir -p -- \"$dest_dir\" && [ ! -d \"$dest\" ] && tmp_dir=\"$(mktemp -d \"${dest_dir}/.openwork-cli.XXXXXX\")\" && trap 'rm -rf -- \"$tmp_dir\"' EXIT && chmod -- 700 \"$tmp_dir\" && ln -s -- \"$src\" \"$tmp_dir/opencode\" && mv -f -- \"$tmp_dir/opencode\" \"$dest\"" with administrator privileges
 end run"#;
         let out = Command::new("/usr/bin/osascript")
             .args(["-e", SCRIPT, "--", source, target_str, dir_str])
@@ -266,7 +266,7 @@ end run"#;
         let home = rune::dirs::home_from(|k| std::env::var_os(k)).ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::NotFound, "Home directory unavailable")
         })?;
-        let target = home.join(".opencode").join("bin").join("opencode");
+        let target = home.join(".openwork").join("bin").join("opencode");
         install_symlink_direct(source, &target)?;
         Ok(target)
     }

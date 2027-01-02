@@ -20,7 +20,7 @@ impl Drop for LeaseGuard {
 }
 
 pub(super) enum LeaseProbe {
-    /// Acquired an exclusive non-blocking lock on `opencode.sqlite-boot` until dropped.
+    /// Acquired an exclusive non-blocking lock on `openwork.sqlite-boot` until dropped.
     Held(LeaseGuard),
     /// Could not probe or lock (missing directory, read-only volume, or locking unsupported).
     Unchecked,

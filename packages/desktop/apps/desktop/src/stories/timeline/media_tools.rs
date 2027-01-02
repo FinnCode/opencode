@@ -13,9 +13,9 @@ use crate::App;
 use crate::palette::Pal;
 use crate::stories::{Story, frame, sid, stage};
 
-const IMAGE: &str = "C:\\Users\\you\\AppData\\Local\\Temp\\opencode\\session\\media\\sunburst.png";
-const CLIP: &str = "C:\\Users\\you\\AppData\\Local\\Temp\\opencode\\session\\media\\bay-time.mp4";
-const VOICE: &str = "C:\\Users\\you\\AppData\\Local\\Temp\\opencode\\session\\media\\intro-voice.wav";
+const IMAGE: &str = "C:\\Users\\you\\AppData\\Local\\Temp\\openwork\\session\\media\\sunburst.png";
+const CLIP: &str = "C:\\Users\\you\\AppData\\Local\\Temp\\openwork\\session\\media\\bay-time.mp4";
+const VOICE: &str = "C:\\Users\\you\\AppData\\Local\\Temp\\openwork\\session\\media\\intro-voice.wav";
 
 fn picture() -> &'static [u8] {
     static PIC: OnceLock<Vec<u8>> = OnceLock::new();

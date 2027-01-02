@@ -14,7 +14,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ImportFailure;
 
-const PREFIX: &str = "opencode-browser-import-";
+const PREFIX: &str = "openwork-browser-import-";
 /// Hard upper bound per copied SQLite cookie database or WAL/journal sidecar (128 MiB).
 pub const MAX_COOKIE_DB_BYTES: u64 = 128 * 1024 * 1024;
 static NEXT_SNAP_ID: AtomicU64 = AtomicU64::new(1);
@@ -45,7 +45,7 @@ fn live_remove(dir: &Path) {
 /// old: its process may still be reading it.
 const FOREIGN_SNAPSHOT_AGE: Duration = Duration::from_secs(600);
 
-/// This process's claim on its copies: an OS lock on `opencode-browser-import-<pid>.lock` in the
+/// This process's claim on its copies: an OS lock on `openwork-browser-import-<pid>.lock` in the
 /// scratch directory, taken before its first copy and held until the process ends, however it
 /// ends (the system closes the handle). A sweep that can take another process's lock knows that
 /// process is gone, and removes what it left at once.
@@ -83,7 +83,7 @@ impl SnapshotScratch {
     pub fn default_dir() -> PathBuf {
         crate::profile::try_shared_profile_dir()
             .and_then(|p| p.parent().map(|d| d.join("import-scratch")))
-            .unwrap_or_else(|| std::env::temp_dir().join("opencode-browser-import-scratch"))
+            .unwrap_or_else(|| std::env::temp_dir().join("openwork-browser-import-scratch"))
     }
 }
 

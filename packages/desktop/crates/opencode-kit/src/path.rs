@@ -30,7 +30,10 @@ pub fn is_scratch(path: &str) -> bool {
         8 | 13 | 18 | 23 => b == b'-',
         14 => b == b'4',
         _ => b.is_ascii_hexdigit(),
-    }) && basename(parent(path)) == "scratch" && basename(parent(parent(path))) == "opencode"
+    }) && basename(parent(path)) == "scratch" && {
+        let root = basename(parent(parent(path)));
+        root == "openwork" || root == "opencode"
+    }
 }
 
 /// Movie types the desktop file viewer and chat recognize (util/src/artifact.ts).

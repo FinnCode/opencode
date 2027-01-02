@@ -1,5 +1,6 @@
 export * as Shell from "./shell.js"
 
+import { existsSync } from "fs"
 import path from "path"
 import {
   Context,
@@ -55,6 +56,23 @@ export const RETENTION = Duration.days(7)
 export const DIRECTORY = "shell"
 const SPAN_COMMAND_LIMIT = 200
 const STOP_GRACE = Duration.seconds(3)
+
+// The OpenWork Windows setup points `shell` at its bundled MinGit bash, but the shell tool starts bash
+// non-interactively (`-c`), so MinGit never sources `/etc/profile` to put its `usr/bin` (`ls`, `grep`,
+// `head`) on PATH. Taking the runtime folders from the shell path itself works however the server was
+// started, while other shells and platforms stay unchanged.
+function withBundledRuntime(shell: string, env: Record<string, string | undefined>) {
+  if (process.platform !== "win32") return env
+  const dir = path.win32.dirname(path.win32.normalize(shell))
+  if (!/\\mingit\\usr\\bin$/i.test(dir)) return env
+  const python = path.win32.resolve(dir, "../../../python")
+  const runtime = existsSync(python) ? [dir, python] : [dir]
+  const key = Object.keys(env).find((name) => name.toLowerCase() === "path") ?? "Path"
+  const current = env[key]
+    ?.split(";")
+    .filter((entry) => entry !== "" && !runtime.some((dir) => dir.toLowerCase() === entry.toLowerCase()))
+  return { ...env, [key]: [...runtime, ...(current ?? [])].join(";") }
+}
 
 export const StopGrace = Context.Reference<Duration.Input>("@opencode/Shell/StopGrace", {
   defaultValue: () => STOP_GRACE,
@@ -935,12 +953,14 @@ const layer = () =>
           ? ((Schema.is(SessionSchema.ID)(sessionID) ? yield* environments.get(sessionID) : undefined) ?? process.env)
           : undefined
         const cwdBase = workingDirectory.environment.id === target.id ? workingDirectory.absolute : location.directory
+        const shellPath = target.shell ?? input.shell ?? (yield* shell.resolve({ priority: "config" }))
+        const env = { ...baseEnv, ...NON_INTERACTIVE_ENV }
         const invocation: ShellCreateBefore = {
           command: input.command,
           cwd: input.cwd ?? cwdBase,
           timeout: input.timeout ?? 0,
-          shell: target.shell ?? input.shell ?? (yield* shell.resolve({ priority: "config" })),
-          env: { ...baseEnv, ...NON_INTERACTIVE_ENV },
+          shell: shellPath,
+          env: target.local ? withBundledRuntime(shellPath, env) : env,
         }
         yield* hooks.trigger("shell", "create.before", invocation)
         if (before) yield* before(invocation)

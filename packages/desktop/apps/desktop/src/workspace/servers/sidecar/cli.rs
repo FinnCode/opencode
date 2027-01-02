@@ -6,7 +6,7 @@
 //! and atomically staged into <data>/cli/<version>-<arch>-<fingerprint>/ so same-version rebuilds
 //! with different binaries never reuse a stale stage.
 //! Until release packaging bundles opencode-cli, resolution falls back cleanly to the user's
-//! installed opencode binary (on PATH / login-shell PATH, ~/.opencode/bin,
+//! installed opencode binary (on PATH / login-shell PATH, ~/.openwork/bin, ~/.opencode/bin (legacy),
 //! ~/.bun/bin, ~/.local/bin) or official OpenCode Desktop's staged/bundled CLI.
 
 #![forbid(unsafe_code)]
@@ -637,6 +637,8 @@ fn find_system_or_official_cli(env: &BTreeMap<String, String>) -> Option<Vec<Str
     let bin_name = cli_binary_name();
     let mut candidates = Vec::new();
     if let Some(home) = rune::dirs::home_from(|k| std::env::var_os(k)) {
+        candidates.push(home.join(".openwork").join("bin").join(bin_name));
+        // Legacy install location from before the rename stays readable at lower priority.
         candidates.push(home.join(".opencode").join("bin").join(bin_name));
         candidates.push(home.join(".bun").join("bin").join(bin_name));
         candidates.push(home.join(".local").join("bin").join(bin_name));

@@ -8,7 +8,7 @@
 //!   when `app.live()`,
 //!   `!flag("--no-plugins")`, and a valid absolute user home directory is available so an adopted
 //!   `service.json` daemon started inside an untrusted repo never leaks project
-//!   `.opencode/opencode.json` plugins into global GUI discovery.
+//!   `.openwork/openwork.json` (or legacy `.opencode/opencode.json`) plugins into global GUI discovery.
 //! - Per-window package adoption waits until higher-priority folder scans (`Dev`, `Override`,
 //!   `Bundled`, `User`) and deferred boot entries have finished so a package plugin never races
 //!   ahead of a higher-priority owner.

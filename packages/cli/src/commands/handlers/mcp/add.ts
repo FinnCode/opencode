@@ -39,10 +39,10 @@ export default Runtime.handler(
 
 export async function resolveConfigPath(directory: string) {
   const candidates = [
-    path.join(directory, "opencode.json"),
-    path.join(directory, "opencode.jsonc"),
-    path.join(directory, ".opencode", "opencode.json"),
-    path.join(directory, ".opencode", "opencode.jsonc"),
+    path.join(directory, "openwork.json"),
+    path.join(directory, "openwork.jsonc"),
+    path.join(directory, ".openwork", "openwork.json"),
+    path.join(directory, ".openwork", "openwork.jsonc"),
   ]
   for (const candidate of candidates) {
     if (

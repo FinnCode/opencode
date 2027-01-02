@@ -286,7 +286,7 @@ pub(super) fn write_confined_atomic(root: &str, path: &str, bytes: &[u8], create
         .or_else(|_| opencode_plugin_runtime::watcher::confine_path(root, path, true))?;
     let (canon_write_parent, final_target, existing_perms) = resolve_write_target(&canon_root, initial_target, create_dirs)?;
     let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let tmp_path = canon_write_parent.join(format!(".opencode-tmp-{}-{seq}.tmp", std::process::id()));
+    let tmp_path = canon_write_parent.join(format!(".openwork-tmp-{}-{seq}.tmp", std::process::id()));
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);
     #[cfg(unix)]

@@ -221,12 +221,12 @@ const shadowNestedWorktree = Effect.fnUntraced(function* (
   }
   const roots = new Map(
     yield* Effect.forEach(
-      [...new Set(items.map((item) => item.root).filter((root) => path.basename(root) === ".opencode"))],
+      [...new Set(items.map((item) => item.root).filter((root) => [".openwork", ".opencode"].includes(path.basename(root))))],
       (root) => fs.resolve(path.dirname(root)).pipe(Effect.map((parent) => [root, parent] as const)),
     ),
   )
   // A git worktree nested inside its canonical checkout inherits the canonical
-  // `.opencode` root as an ancestor. Drop canonical copies shadowed at the same
+  // `.openwork`/`.opencode` root as an ancestor. Drop canonical copies shadowed at the same
   // relative plugin path by an eligible plugin in the active worktree.
   const shadowed = new Set(
     items

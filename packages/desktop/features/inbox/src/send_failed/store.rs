@@ -1,4 +1,4 @@
-//! Where the outbox keeps its prompts: one row each in `opencode.sqlite` (the storage crate's
+//! Where the outbox keeps its prompts: one row each in `openwork.sqlite` (the storage crate's
 //! Tier 0, committed with a full sync), written and read on the storage thread. The UI thread
 //! only hands over what changed; nothing here touches a file, and the web build backs the same
 //! calls with IndexedDB.

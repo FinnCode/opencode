@@ -147,7 +147,7 @@ export const Plugin = {
           if (move) yield* source.environment.files.remove(source.absolute)
           return
         }
-        const temporary = target.environment.path.join(directory, `.opencode-copy-${randomUUID()}.tmp`)
+        const temporary = target.environment.path.join(directory, `.openwork-copy-${randomUUID()}.tmp`)
         let created = false
         let moved = false
         const writeChunk = (bytes: Uint8Array) =>

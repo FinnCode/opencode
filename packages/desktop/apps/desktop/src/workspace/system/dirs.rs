@@ -2,26 +2,26 @@
 //!
 //! | What | macOS | Windows |
 //! | --- | --- | --- |
-//! | The app's database (`opencode.sqlite`: settings, windows, tabs, drafts, prompt history) | `~/Library/Application Support/rune-opencode` | `%APPDATA%\rune-opencode` |
-//! | Caches (Office fonts, updates) | `~/Library/Caches/rune-opencode` | `%LOCALAPPDATA%\rune-opencode\Cache` |
-//! | Motion log, historical `perf/` logs | `~/Library/Logs/opencode-rune` (`opencode-rune.stable`, `.beta`, `.pr-<N>`, `.debug` on those channels) | `%LOCALAPPDATA%\rune-opencode\Logs` |
-//! | Update downloads and records | `~/Library/Caches/<team bundle id>/Updates` | `%LOCALAPPDATA%\rune-opencode\Cache\Updates` |
-//! | Browser engine: installed versions, browser profiles (shared with every app with a browser pane) | `~/Library/Application Support/co.anomaly.opencode` | `%LOCALAPPDATA%\co.anomaly.opencode` |
+//! | The app's database (`openwork.sqlite`: settings, windows, tabs, drafts, prompt history) | `~/Library/Application Support/rune-openwork` | `%APPDATA%\rune-openwork` |
+//! | Caches (Office fonts, updates) | `~/Library/Caches/rune-openwork` | `%LOCALAPPDATA%\rune-openwork\Cache` |
+//! | Motion log, historical `perf/` logs | `~/Library/Logs/openwork-rune` (`openwork-rune.stable`, `.beta`, `.pr-<N>`, `.debug` on those channels) | `%LOCALAPPDATA%\rune-openwork\Logs` |
+//! | Update downloads and records | `~/Library/Caches/<team bundle id>/Updates` | `%LOCALAPPDATA%\rune-openwork\Cache\Updates` |
+//! | Browser engine: installed versions, browser profiles (shared with every app with a browser pane) | `~/Library/Application Support/co.anomaly.openwork` | `%LOCALAPPDATA%\co.anomaly.openwork` |
 //!
 //! Linux follows XDG. The folder names differ from OpenCode Desktop's (`ai.opencode.desktop*`),
 //! so the two apps never share files. `RUNE_DIRS_ROOT=<root>` moves every folder this app writes
 //! under `<root>` for an isolated run.
 //!
-//! A debug build keeps its own folders, `rune-opencode.debug` in place of `rune-opencode`, unless
+//! A debug build keeps its own folders, `rune-openwork.debug` in place of `rune-openwork`, unless
 //! `RUNE_DIRS_ROOT` places them: a development or harness run never reads or writes the profile a
 //! release build keeps, as OpenCode Desktop's unpackaged runs keep `ai.opencode.desktop.dev`
 //! apart from the release's (`packages/desktop/src/main/constants.ts`, `APP_ID`). A pull
-//! request's build (`anomaly.opencode-rune.pr.<N>`) keeps `rune-opencode.pr-<N>`, as each of
+//! request's build (`anomaly.openwork-rune.pr.<N>`) keeps `rune-openwork.pr-<N>`, as each of
 //! OpenCode Desktop's channels has its own `userData`: installing, running or uninstalling one
-//! never touches another's profile (a `RUNE_DIRS_ROOT` run, apart already, keeps `rune-opencode`
-//! under its root). Stable and beta builds keep `rune-opencode.stable` and `rune-opencode.beta`
+//! never touches another's profile (a `RUNE_DIRS_ROOT` run, apart already, keeps `rune-openwork`
+//! under its root). Stable and beta builds keep `rune-openwork.stable` and `rune-openwork.beta`
 //! (apps of their own beside dev's, as OpenCode Desktop's Dev, Beta and production apps are);
-//! dev keeps `rune-opencode`. The browser engine's folder stays shared.
+//! dev keeps `rune-openwork`. The browser engine's folder stays shared.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -30,15 +30,15 @@ use rune::dirs::AppDirs;
 
 use crate::App;
 
-const APP_ID: &str = "rune-opencode";
-const DEBUG_APP_ID: &str = "rune-opencode.debug";
+const APP_ID: &str = "rune-openwork";
+const DEBUG_APP_ID: &str = "rune-openwork.debug";
 
 /// The app's folders, for code that removes them (`install`).
 pub(crate) fn app() -> Option<&'static AppDirs> {
     static DIRS: OnceLock<Option<AppDirs>> = OnceLock::new();
     DIRS.get_or_init(|| {
         let dirs = AppDirs::new(APP_ID)?;
-        // A `RUNE_DIRS_ROOT` run is apart already, and the harness seeds `rune-opencode` there.
+        // A `RUNE_DIRS_ROOT` run is apart already, and the harness seeds `rune-openwork` there.
         if dirs.is_rooted() {
             return Some(dirs);
         }
@@ -47,8 +47,8 @@ pub(crate) fn app() -> Option<&'static AppDirs> {
     .as_ref()
 }
 
-/// A release build's folders' name: `rune-opencode`, or a pull request's build's own
-/// `rune-opencode.pr-<N>` (its bundle id, `anomaly.opencode-rune.pr.<N>`, is set at build time).
+/// A release build's folders' name: `rune-openwork`, or a pull request's build's own
+/// `rune-openwork.pr-<N>` (its bundle id, `anomaly.openwork-rune.pr.<N>`, is set at build time).
 fn release_id() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(pr_id)
@@ -56,10 +56,10 @@ fn release_id() -> &'static str {
 
 fn pr_id() -> String {
     // OpenWork keeps a profile of its own beside official OpenCode's: the stable channel
-    // would otherwise share `rune-opencode.stable` with the app this one is installed next to,
-    // and `single_instance` (which hashes the data folder) would hand a launch to that app.
-    // Work's Beta build is a separate install (its own folder, title, scheme and bundle id) and
-    // shares the CLI config and session database (`~/.config/openwork`,
+    // would otherwise share the legacy `rune-opencode.stable` profile with the app this one is
+    // installed next to, and `single_instance` (which hashes the data folder) would hand a launch
+    // to that app. Work's Beta build is a separate install (its own folder, title, scheme and
+    // bundle id) and shares the CLI config and session database (`~/.config/openwork`,
     // `~/.local/share/openwork`) with Work stable. Its own desktop profile folder keeps the
     // single-instance lock and the app database (which only one process may hold) apart, so both
     // variants can run at the same time.
@@ -70,13 +70,14 @@ fn pr_id() -> String {
         return "rune-openwork".to_owned();
     }
     let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID").and_then(|id| {
-        id.strip_prefix("ai.opencode.desktop.pr.")
+        id.strip_prefix("anomaly.openwork-rune.pr.")
             .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
+            .or_else(|| id.strip_prefix("ai.opencode.desktop.pr."))
     });
     match pr {
         Some(n) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => format!("{APP_ID}.pr-{n}"),
         // Stable and beta are apps of their own beside dev's (`win_install::side_by_side`), each
-        // with its own `userData` as OpenCode Desktop's channels have; dev keeps `rune-opencode`.
+        // with its own `userData` as OpenCode Desktop's channels have; dev keeps `rune-openwork`.
         _ => match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
             Some(c @ ("stable" | "beta")) => format!("{APP_ID}.{c}"),
             _ => APP_ID.to_owned(),
@@ -89,7 +90,7 @@ pub fn rooted() -> bool {
     app().is_some_and(AppDirs::is_rooted)
 }
 
-/// The app's database (`opencode.sqlite`) and the files it imported from, retired beside it.
+/// The app's database (`openwork.sqlite`) and the files it imported from, retired beside it.
 pub fn data() -> Option<PathBuf> {
     Some(app()?.data().to_owned())
 }
@@ -113,7 +114,7 @@ pub fn cache() -> Option<PathBuf> {
 pub fn logs() -> Option<PathBuf> {
     let app = app()?;
     #[cfg(target_os = "macos")]
-    let logs = app.sibling(&format!("opencode-rune{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
+    let logs = app.sibling(&format!("openwork-rune{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
     #[cfg(not(target_os = "macos"))]
     let logs = app.logs().to_owned();
     Some(logs)
@@ -133,7 +134,7 @@ pub fn updates() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     let cache = {
         let bundle = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("beta") => "anomaly.opencode-rune.beta",
+            Some("beta") => "anomaly.openwork-rune.beta",
             _ => opencode_feature_updater::mac::TEAM_BUNDLE_ID,
         };
         app.sibling(bundle).cache().join("Updates")
@@ -164,16 +165,13 @@ pub fn official() -> Vec<PathBuf> {
 }
 
 /// The browser and office engines' folders (installed versions, profiles, sockets): beside every
-/// other Rune app's `co.anomaly.opencode` so `RUNE_DIRS_ROOT` moves them too. OpenWork keeps
-/// its own `co.anomaly.openwork` so it never shares a folder with (or sweeps away) the official
-/// app's engines.
+/// other Rune app's so `RUNE_DIRS_ROOT` moves them too. OpenWork keeps its own
+/// `co.anomaly.openwork` for every build so it never shares a folder with (or sweeps away) the
+/// official app's engines.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn engine() -> Option<AppDirs> {
     let app = app()?;
-    if matches!(option_env!("OPENCODE_RUNE_BUNDLE_ID"), Some("ai.openwork") | Some("ai.openwork.beta")) {
-        return Some(app.sibling("co.anomaly.openwork"));
-    }
-    Some(app.sibling("co.anomaly.opencode"))
+    Some(app.sibling("co.anomaly.openwork"))
 }
 
 /// The folder the Hex dictation app writes its endpoint file to.

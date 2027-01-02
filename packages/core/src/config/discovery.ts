@@ -10,14 +10,21 @@ import { AbsolutePath } from "../schema.js"
 import type { Options } from "../config.js"
 import { ConfigHost } from "#config-host"
 
-export const names = ["opencode.json", "opencode.jsonc"]
+/** Current config file names, lowest to highest precedence within a directory. */
+export const names = ["openwork.json", "openwork.jsonc"]
+/** Legacy config file names, read-only compatibility, lowest to highest precedence. */
+export const legacyNames = ["opencode.json", "opencode.jsonc"]
+/** Every config file name in load order (lowest to highest): legacy first, current names override them. */
+export const fileNames = [...legacyNames, ...names]
 
 /** Eligible sources in priority order, including paths that may appear later. */
 export interface Sources {
   readonly system?: { readonly path: AbsolutePath; readonly present: boolean }
-  /** macOS MDM managed preferences plist (`ai.opencode.managed`), when one is deployed. */
+  /** Legacy OpenCode system configuration directory, read below `system` as compatibility. */
+  readonly legacySystem?: { readonly path: AbsolutePath; readonly present: boolean }
+  /** macOS MDM managed preferences plist (`ai.openwork.managed`, with `ai.opencode.managed` fallback), when one is deployed. */
   readonly preferences?: AbsolutePath
-  /** Read the Windows Group Policy registry key (`HKLM\SOFTWARE\Policies\opencode`). */
+  /** Read the Windows Group Policy registry key (`HKLM\SOFTWARE\Policies\openwork`, with `Policies\opencode` fallback). */
   readonly registry?: boolean
   readonly global?: AbsolutePath
   readonly explicit?: AbsolutePath
@@ -27,25 +34,43 @@ export interface Sources {
   readonly agents: readonly AbsolutePath[]
 }
 
-/** Platform system configuration directory (`/Library/Application Support/opencode`, `/etc/opencode`, `C:\ProgramData\opencode`). */
+/** Platform system configuration directory (`/Library/Application Support/openwork`, `/etc/openwork`, `C:\ProgramData\openwork`). */
 export function systemDirectory(
   platform: NodeJS.Platform = process.platform,
   windowsDirectory = ConfigHost.windowsDirectory,
 ) {
-  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/opencode")
-  // ProgramData on the drive Windows runs from, never `%ProgramData%`: whoever launches OpenCode sets its environment,
+  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/openwork")
+  // ProgramData on the drive Windows runs from, never `%ProgramData%`: whoever launches OpenWork sets its environment,
   // and managed policy must not follow it.
+  if (platform === "win32")
+    return AbsolutePath.make(path.win32.join(path.win32.parse(windowsDirectory()).root, "ProgramData", "openwork"))
+  return AbsolutePath.make("/etc/openwork")
+}
+
+/** Legacy OpenCode system configuration directory, read below the current `systemDirectory`. */
+export function legacySystemDirectory(
+  platform: NodeJS.Platform = process.platform,
+  windowsDirectory = ConfigHost.windowsDirectory,
+) {
+  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/opencode")
   if (platform === "win32")
     return AbsolutePath.make(path.win32.join(path.win32.parse(windowsDirectory()).root, "ProgramData", "opencode"))
   return AbsolutePath.make("/etc/opencode")
 }
 
-/** macOS MDM managed preferences plists, most specific first; the first one present wins. */
+/** macOS MDM managed preferences plists, most specific and current name first; the first one present wins. */
 export function preferencePaths(user: string) {
-  const machine = AbsolutePath.make("/Library/Managed Preferences/ai.opencode.managed.plist")
+  const machine = AbsolutePath.make("/Library/Managed Preferences/ai.openwork.managed.plist")
+  const legacyMachine = AbsolutePath.make("/Library/Managed Preferences/ai.opencode.managed.plist")
   // Anything but one path segment could point the per-user plist outside Managed Preferences.
-  if (!user || user === "." || user === ".." || /[/\0]/.test(user)) return [machine]
-  return [AbsolutePath.make(path.posix.join("/Library/Managed Preferences", user, "ai.opencode.managed.plist")), machine]
+  if (!user || user === "." || user === ".." || /[/\0]/.test(user)) return [machine, legacyMachine]
+  const managed = (name: string) => AbsolutePath.make(path.posix.join("/Library/Managed Preferences", user, name))
+  return [
+    managed("ai.openwork.managed.plist"),
+    machine,
+    managed("ai.opencode.managed.plist"),
+    legacyMachine,
+  ]
 }
 
 // Keys macOS and MDM profiles inject into managed preferences that are not OpenCode config.
@@ -66,9 +91,11 @@ export function stripPreferenceMetadata(json: string) {
 }
 
 /** Windows Group Policy key whose `Config` string value holds managed config; only administrators can write HKLM. */
-export const registryKey = "HKLM\\SOFTWARE\\Policies\\opencode"
+export const registryKey = "HKLM\\SOFTWARE\\Policies\\openwork"
+/** Legacy Group Policy key read when the current `registryKey` has no `Config` value. */
+export const legacyRegistryKey = "HKLM\\SOFTWARE\\Policies\\opencode"
 
-/** The project's personal config dir under the global config dir, layered above the repo's own `.opencode` dirs. */
+/** The project's personal config dir under the global config dir, layered above the repo's own `.openwork`/`.opencode` dirs. */
 export const overlay = Effect.fn("ConfigDiscovery.overlay")(function* (options?: Options) {
   const fs = yield* FSUtil.Service
   const global = yield* Global.Service
@@ -86,6 +113,10 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     if (options?.system === false) return
     if (typeof options?.system === "string") return AbsolutePath.make(path.resolve(options.system))
     return systemDirectory()
+  })()
+  const legacySystem = (() => {
+    if (options?.system === false || typeof options?.system === "string") return
+    return legacySystemDirectory()
   })()
   const globalDirectory = AbsolutePath.make(global.config)
   const globalAgentsDirectory = AbsolutePath.make(path.join(global.home, ".agents"))
@@ -105,7 +136,7 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
       : globalRoots.slice(0, configDirectories.length).includes(current)
         ? [location.directory]
         : yield* fs.up({ targets: ["."], start: location.directory }).pipe(Effect.orDie)
-  const candidates = [".claude", ".agents", ".opencode", ...names.toReversed()]
+  const candidates = [".claude", ".agents", ".openwork", ".opencode", ...fileNames.toReversed()]
   const discovered = yield* Effect.forEach(
     directories,
     (directory) =>
@@ -140,7 +171,7 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
 
   const globalEnabled = options?.global !== false
   const globalFiles = yield* Effect.forEach(
-    configDirectories.flatMap((directory) => names.map((name) => path.join(directory, name))),
+    configDirectories.flatMap((directory) => fileNames.map((name) => path.join(directory, name))),
     (file) => fs.resolve(file),
     { concurrency: "unbounded" },
   )
@@ -161,13 +192,21 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
 
   return {
     system: globalEnabled && system ? { path: system, present: yield* fs.isDir(system) } : undefined,
+    legacySystem:
+      globalEnabled && legacySystem
+        ? { path: legacySystem, present: yield* fs.isDir(legacySystem) }
+        : undefined,
     preferences,
     registry: platformManaged && process.platform === "win32",
     global: globalEnabled ? globalDirectory : undefined,
     explicit: options?.file ? AbsolutePath.make(path.resolve(options.file)) : undefined,
-    direct: visible.filter((item) => ![".agents", ".claude", ".opencode"].includes(path.basename(item))).toReversed(),
+    direct: visible
+      .filter((item) => ![".agents", ".claude", ".opencode", ".openwork"].includes(path.basename(item)))
+      .toReversed(),
     project: yield* Effect.forEach(
-      visibleEntries.filter((entry) => path.basename(entry.item) === ".opencode").toReversed(),
+      visibleEntries
+        .filter((entry) => [".openwork", ".opencode"].includes(path.basename(entry.item)))
+        .toReversed(),
       (entry) =>
         entry.missing
           ? Effect.succeed({ path: entry.item, present: false })

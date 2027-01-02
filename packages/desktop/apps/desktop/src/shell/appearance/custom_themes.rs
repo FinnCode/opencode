@@ -1,6 +1,6 @@
 //! Discovery and live reloading of user and project custom `desktop-theme.json` files on native
-//! Desktop (`~/.config/opencode/themes/*.json` or `$OPENCODE_CONFIG_DIR/themes/*.json`, plus
-//! `<active_project>/.opencode/themes/*.json`, with project themes overriding user themes by id).
+//! Desktop (`~/.config/openwork/themes/*.json` or `$OPENCODE_CONFIG_DIR/themes/*.json`, plus
+//! `<active_project>/.openwork/themes/*.json`, with project themes overriding user themes by id).
 //!
 //! Because `opencode_ui::themes` holds one process-wide catalog and `warm_launch_theme` runs
 //! before any window exists, discovery lifecycle lives in a single process-wide explicit `State`
@@ -344,11 +344,24 @@ mod native {
             && !id.chars().any(char::is_control)
     }
 
-    /// Resolves the global OpenCode themes folder matching CLI config discovery
-    /// (`OPENCODE_CONFIG_DIR/themes`, else `<XDG_CONFIG_HOME || <home>/.config>/opencode/themes`).
+    /// Resolves the global themes folder matching CLI config discovery
+    /// (`OPENCODE_CONFIG_DIR/themes`, else `<XDG_CONFIG_HOME || <home>/.config>/openwork/themes`).
     fn user_themes_dir() -> Option<PathBuf> {
         if let Some(custom) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
             return Some(PathBuf::from(custom).join("themes"));
+        }
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| rune::dirs::home_from(|k| std::env::var_os(k)).map(|home| home.join(".config")))?;
+        Some(base.join("openwork").join("themes"))
+    }
+
+    /// Official OpenCode's global themes folder (`<XDG_CONFIG_HOME || <home>/.config>/opencode/themes`),
+    /// read as a compatibility fallback when no explicit `OPENCODE_CONFIG_DIR` is set.
+    fn legacy_user_themes_dir() -> Option<PathBuf> {
+        if std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()).is_some() {
+            return None;
         }
         let base = std::env::var_os("XDG_CONFIG_HOME")
             .filter(|v| !v.is_empty())
@@ -414,11 +427,16 @@ mod native {
 
     fn scan_entries(project_dir: Option<&Path>) -> Vec<ThemeEntry> {
         let mut merged = BTreeMap::new();
+        // Legacy OpenCode theme folders stay readable at lower precedence than Work's own.
+        if let Some(legacy) = legacy_user_themes_dir() {
+            scan_dir(&legacy, &mut merged);
+        }
         if let Some(user_dir) = user_themes_dir() {
             scan_dir(&user_dir, &mut merged);
         }
         if let Some(proj) = project_dir {
             scan_dir(&proj.join(".opencode").join("themes"), &mut merged);
+            scan_dir(&proj.join(".openwork").join("themes"), &mut merged);
         }
         merged
             .into_iter()

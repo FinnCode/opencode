@@ -11,7 +11,7 @@
  *   - execute.before：取出 intent 并从参数中剥离，按 callID 暂存
  *   - execute.after：把 intent（缺失时用规则/LLM 兜底）写进 result.metadata.summary
  *
- * 注册：opencode.json 的 "plugins" 数组：
+ * 注册：openwork.json 的 "plugins" 数组：
  *   { "package": "~/.config/openwork/plugins/tool-summary" }
  */
 import { execFileSync } from "node:child_process"
@@ -346,7 +346,7 @@ async function loadConfig() {
   const { homedir } = await import("node:os")
   const { join } = await import("node:path")
   const home = homedir()
-  CONFIG_CACHE = JSON.parse(await readFile(join(process.env.OPENCODE_CONFIG_DIR || join(home, ".config/openwork"), "opencode.json"), "utf8"))
+  CONFIG_CACHE = JSON.parse(await readFile(join(process.env.OPENCODE_CONFIG_DIR || join(home, ".config/openwork"), "openwork.json"), "utf8"))
   return CONFIG_CACHE
 }
 

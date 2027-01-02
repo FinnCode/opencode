@@ -2,7 +2,7 @@
 //! user's temporary folder is too long for one and its volume keeps no 8.3 names (8.3 turned off,
 //! ReFS, a Dev Drive). Without it such a user has no browser.
 //!
-//! `%ProgramData%\opencode-browser\<16 hex of the user's SID>`, created with a protected DACL that
+//! `%ProgramData%\openwork-browser\<16 hex of the user's SID>`, created with a protected DACL that
 //! grants full control to the user and SYSTEM only. A folder already there is used only when the
 //! user owns it and it is no reparse point; its DACL is then set again. Another user can't plant
 //! one: the owner check refuses it.
@@ -33,7 +33,7 @@ use windows::core::{PCWSTR, PWSTR};
 pub(crate) fn private_short_dir() -> std::io::Result<PathBuf> {
     let user = UserSid::current()?;
     let root = std::env::var_os("ProgramData").map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from);
-    let parent = root.join("opencode-browser");
+    let parent = root.join("openwork-browser");
     std::fs::create_dir_all(&parent)?;
     refuse_reparse(&parent)?;
     let digest = Sha256::digest(user.text.as_bytes());

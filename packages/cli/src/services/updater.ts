@@ -229,11 +229,18 @@ const make = Effect.gen(function* () {
 
   const curlPath = path.resolve(
     global.home,
-    ".opencode",
+    ".openwork",
     "bin",
     process.platform === "win32" ? "opencode.exe" : "opencode",
   )
   const curlBinary = yield* fs.realPath(curlPath).pipe(Effect.orElseSucceed(() => curlPath))
+  const legacyCurlPath = path.resolve(
+    global.home,
+    ".opencode",
+    "bin",
+    process.platform === "win32" ? "opencode.exe" : "opencode",
+  )
+  const legacyCurlBinary = yield* fs.realPath(legacyCurlPath).pipe(Effect.orElseSucceed(() => legacyCurlPath))
 
   // On Windows a bare `bash` may be the WSL launcher, which cannot run the installer against Windows paths.
   const installerBash = Effect.fnUntraced(function* () {
@@ -252,7 +259,7 @@ const make = Effect.gen(function* () {
   })
 
   const method = Effect.fnUntraced(function* () {
-    if (executable === curlBinary) return "curl"
+    if (executable === curlBinary || executable === legacyCurlBinary) return "curl"
     if (installedFormula) return "brew"
     if (installedWinget) return "winget"
     if (!installedPackage || installedOwner) return
@@ -436,7 +443,7 @@ const make = Effect.gen(function* () {
     // Only the installed binary is at stake; source checkouts run inside bun or node.
     const owned =
       method === "curl"
-        ? executable === curlBinary
+        ? executable === curlBinary || executable === legacyCurlBinary
         : method === "winget"
           ? installedWinget
           : installedPackage !== undefined

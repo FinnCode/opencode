@@ -120,7 +120,7 @@ pub(in crate::plugin_host::runtime) struct PluginSourcesEnv {
     pub(in crate::plugin_host::runtime) is_builtin_id: fn(&str) -> bool,
     /// Wakes all live application windows (safe to call from background threads).
     pub(in crate::plugin_host::runtime) wake_all_windows: fn(),
-    /// Clears cached local `opencode.json` plugin options after a sidecar snapshot swap.
+    /// Clears cached local `openwork.json` plugin options after a sidecar snapshot swap.
     pub(in crate::plugin_host::runtime) invalidate_local_options: fn(),
     /// Monotonic generation counter for the local sidecar process or connection (UI thread only).
     pub(in crate::plugin_host::runtime) sidecar_stamp: fn() -> u64,

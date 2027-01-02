@@ -1,4 +1,4 @@
-//! Strict `rune.perf.v1` allowlist sanitizer for external `Downloads/opencode-perf-*.json` traces.
+//! Strict `rune.perf.v1` allowlist sanitizer for external `Downloads/openwork-perf-*.json` (and legacy `opencode-perf-*.json`) traces.
 //!
 //! Validates `schema == "rune.perf.v1"`, rebuilds the document from an explicit allowlist of known
 //! perf/diagnostic keys and types (dropping any unrecognized user fields), bounds array/map/string

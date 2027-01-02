@@ -13,23 +13,27 @@ export const windowsDirectory = () => "C:\\Windows"
 export const userName = () => os.userInfo().username
 
 /**
- * The `Config` string of `HKLM\SOFTWARE\Policies\opencode` in the 64-bit registry view, or undefined when it isn't
- * set. Without `bun:ffi` this asks reg.exe, which writes in the console code page, so non-ASCII text may not survive.
+ * The `Config` string of `HKLM\SOFTWARE\Policies\openwork` in the 64-bit registry view, falling back to the legacy
+ * `HKLM\SOFTWARE\Policies\opencode` key, or undefined when neither is set. Without `bun:ffi` this asks reg.exe, which
+ * writes in the console code page, so non-ASCII text may not survive.
  */
 export async function registryConfig() {
-  const result = await promisify(execFile)(
-    path.win32.join(windowsDirectory(), "System32", "reg.exe"),
-    ["query", "HKLM\\SOFTWARE\\Policies\\opencode", "/v", "Config", "/reg:64"],
-    { timeout: 10_000, windowsHide: true },
-  ).catch((error: unknown) => {
-    // reg.exe exits 1 when the key or value is missing, which means no policy is deployed.
-    if (isRecord(error) && error.code === 1) return
-    throw error
-  })
-  if (!result) return
-  const value = parseRegistryConfig(result.stdout)
-  if (value === undefined) throw new Error("reg.exe returned no Config REG_SZ value")
-  return value
+  for (const key of ["HKLM\\SOFTWARE\\Policies\\openwork", "HKLM\\SOFTWARE\\Policies\\opencode"]) {
+    const result = await promisify(execFile)(
+      path.win32.join(windowsDirectory(), "System32", "reg.exe"),
+      ["query", key, "/v", "Config", "/reg:64"],
+      { timeout: 10_000, windowsHide: true },
+    ).catch((error: unknown) => {
+      // reg.exe exits 1 when the key or value is missing, which means no policy is deployed at this key.
+      if (isRecord(error) && error.code === 1) return
+      throw error
+    })
+    if (!result) continue
+    const value = parseRegistryConfig(result.stdout)
+    if (value === undefined) throw new Error("reg.exe returned no Config REG_SZ value")
+    return value
+  }
+  return undefined
 }
 
 /** Reads the `Config` REG_SZ data from `reg.exe query <key> /v Config` output. */

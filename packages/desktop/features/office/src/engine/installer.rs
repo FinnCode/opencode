@@ -1,4 +1,4 @@
-//! Where installed office engines live (`co.anomaly.opencode/office-engine/<version>/`),
+//! Where installed office engines live (`co.anomaly.openwork/office-engine/<version>/`),
 //! version compatibility (`OFFICE_ENGINE_REVISION`), and failure types.
 //! Mirrors `crates/browser-pane/src/installer.rs`.
 
@@ -50,7 +50,7 @@ pub fn set_home(dirs: rune::dirs::AppDirs) {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn engine_dirs() -> Option<rune::dirs::AppDirs> {
-    HOME.get().cloned().or_else(|| rune::dirs::AppDirs::new("co.anomaly.opencode"))
+    HOME.get().cloned().or_else(|| rune::dirs::AppDirs::new("co.anomaly.openwork"))
 }
 
 #[cfg(not(target_arch = "wasm32"))]

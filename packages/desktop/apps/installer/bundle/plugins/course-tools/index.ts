@@ -4,7 +4,7 @@
  * 注入脚本位于 `scripts/`，首次调用时在页面上下文注入，之后通过 `browser_evaluate` 调页面方法。
  * 所有浏览器操作经 `context.tool.call(...)` 走内层工具调用，继承外层权限。
  *
- * 注册：opencode.json 的 "plugins" 数组：
+ * 注册：openwork.json 的 "plugins" 数组：
  *   { "package": "~/.config/openwork/plugins/course-tools" }
  */
 import { Effect } from "effect"

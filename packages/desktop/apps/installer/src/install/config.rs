@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 /// Folder in the install root that carries the bundle (`package.ps1` copies `apps/installer/bundle` here).
 const BUNDLE: &str = "work-config";
 /// Folder in the install root that carries the prebuilt npm cache generations (`package.ps1` copies
-/// `~/.cache/opencode/npm/<package>@<spec>/<generation>` here).
+/// `~/.cache/openwork/npm/<package>@<spec>/<generation>` here).
 const NPM_CACHE: &str = "work-npm-cache";
 /// The bundled bash, relative to the install root (`package.ps1` stages it under
-/// `work-runtime/mingit`); `opencode.json`'s `shell` points here.
+/// `work-runtime/mingit`); `openwork.json`'s `shell` points here.
 const BUNDLED_SHELL: &str = "work-runtime/mingit/usr/bin/bash.exe";
 
 pub(super) fn install(root: &Path, log: &dyn Fn(&str)) -> Result<(), String> {
@@ -27,25 +27,48 @@ pub(super) fn install(root: &Path, log: &dyn Fn(&str)) -> Result<(), String> {
     Ok(())
 }
 
-/// The bundled bash path for `opencode.json`'s `shell`, in forward-slash form, or `None` when the
+/// The bundled bash path for `openwork.json`'s `shell`, in forward-slash form, or `None` when the
 /// setup did not ship a runtime.
 fn bundled_shell(root: &Path) -> Option<String> {
     let path = root.join(BUNDLED_SHELL);
     path.is_file().then(|| slash(&path.to_string_lossy()))
 }
 
-/// Copies the bundled npm cache generations into `<XDG_CACHE_HOME || <home>/.cache>/opencode/npm`
+/// Copies the bundled npm cache generations into `<XDG_CACHE_HOME || <home>/.cache>/openwork/npm`
 /// so the CLI finds `oh-my-opencode-slim` already installed instead of fetching it from npm at
-/// first launch. Existing generations are kept untouched.
+/// first launch. Existing generations are kept untouched. When the new cache folder does not exist
+/// yet, generations from the legacy `opencode/npm` folder are copied across (the old copy is left
+/// in place).
 pub(super) fn install_npm_cache(root: &Path, log: &dyn Fn(&str)) -> Result<(), String> {
+    let home = home_dir().ok_or("no home folder to install the bundled npm cache into")?;
+    let dest = cache_dir(&home).join("npm");
+    if !dest.exists()
+        && let Some(old) = legacy_cache_dir(&home).map(|d| d.join("npm"))
+        && old.is_dir()
+    {
+        std::fs::create_dir_all(&dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+        let copied = copy_generations(&old, &dest)?;
+        if copied > 0 {
+            log(&format!("copied {copied} legacy npm cache generation(s) into {}", dest.display()));
+        }
+    }
     let bundle = root.join(NPM_CACHE);
     if !bundle.is_dir() {
         return Ok(());
     }
-    let home = home_dir().ok_or("no home folder to install the bundled npm cache into")?;
-    let dest = cache_dir(&home).join("npm");
     std::fs::create_dir_all(&dest).map_err(|e| format!("{}: {e}", dest.display()))?;
-    let packages = std::fs::read_dir(&bundle).map_err(|e| format!("{}: {e}", bundle.display()))?;
+    let copied = copy_generations(&bundle, &dest)?;
+    if copied > 0 {
+        log(&format!("installed {copied} bundled npm cache generation(s) into {}", dest.display()));
+    }
+    // The cache now lives under the user's cache folder; drop the copy inside the install folder.
+    win_install::remove_dir(&bundle);
+    Ok(())
+}
+
+/// Copies missing generations under `<from>/<package>@<spec>/<generation>` into `dest`.
+fn copy_generations(from: &Path, dest: &Path) -> Result<usize, String> {
+    let packages = std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?;
     let mut copied = 0usize;
     for package in packages.flatten() {
         if !package.file_type().map_err(|e| format!("{}: {e}", package.path().display()))?.is_dir() {
@@ -66,17 +89,12 @@ pub(super) fn install_npm_cache(root: &Path, log: &dyn Fn(&str)) -> Result<(), S
             copied += 1;
         }
     }
-    if copied > 0 {
-        log(&format!("installed {copied} bundled npm cache generation(s) into {}", dest.display()));
-    }
-    // The cache now lives under the user's cache folder; drop the copy inside the install folder.
-    win_install::remove_dir(&bundle);
-    Ok(())
+    Ok(copied)
 }
 
 /// The CLI's config directory: `OPENCODE_CONFIG_DIR`, else `<XDG_CONFIG_HOME || <home>/.config>/openwork`
 /// (`packages/desktop/apps/desktop/src/lib.rs` sets `OPENCODE_CONFIG_DIR` for OpenWork).
-fn config_dir(home: &Path) -> PathBuf {
+pub(super) fn config_dir(home: &Path) -> PathBuf {
     if let Some(custom) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
         return PathBuf::from(custom);
     }
@@ -87,17 +105,27 @@ fn config_dir(home: &Path) -> PathBuf {
     base.join("openwork")
 }
 
-/// The CLI's cache directory: `XDG_CACHE_HOME`, else `<home>/.cache`, then `opencode`
+/// The CLI's cache directory: `XDG_CACHE_HOME`, else `<home>/.cache`, then `openwork`
 /// (`packages/util/src/global-roots.ts`).
 fn cache_dir(home: &Path) -> PathBuf {
-    let base = std::env::var_os("XDG_CACHE_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".cache"));
-    base.join("opencode")
+    cache_base(home).join("openwork")
 }
 
-fn home_dir() -> Option<PathBuf> {
+/// Legacy OpenCode's cache directory (`<cache>/opencode`), read for one-time copying of npm
+/// generations while an existing machine still has it.
+fn legacy_cache_dir(home: &Path) -> Option<PathBuf> {
+    let dir = cache_base(home).join("opencode");
+    dir.is_dir().then_some(dir)
+}
+
+pub(super) fn cache_base(home: &Path) -> PathBuf {
+    std::env::var_os("XDG_CACHE_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".cache"))
+}
+
+pub(super) fn home_dir() -> Option<PathBuf> {
     std::env::var_os("USERPROFILE")
         .filter(|v| !v.is_empty())
         .or_else(|| std::env::var_os("HOME").filter(|v| !v.is_empty()))
@@ -122,7 +150,13 @@ fn copy_tree(from: &Path, to: &Path, home: &str, shell: Option<&str>, log: &dyn 
         match name.to_str() {
             // Per-machine port and password: never overwrite an installed service.
             Some("service.json") if target.exists() => continue,
-            Some("opencode.json") => merge_config(&source, &target, home, shell, log)?,
+            Some("openwork.json") => {
+                // Merge over a legacy `opencode.json` when no `openwork.json` exists yet; the old
+                // file is kept in place.
+                let legacy = (!target.exists()).then(|| to.join("opencode.json")).filter(|p| p.exists());
+                merge_config(&source, &target, legacy.as_deref(), home, shell, log)?
+            }
+            Some("opencode.json") => merge_config(&source, &target, None, home, shell, log)?,
             _ => {
                 let bytes = std::fs::read(&source).map_err(|e| format!("{}: {e}", source.display()))?;
                 std::fs::write(&target, bytes).map_err(|e| format!("{}: {e}", target.display()))?;
@@ -137,7 +171,14 @@ fn copy_tree(from: &Path, to: &Path, home: &str, shell: Option<&str>, log: &dyn 
 /// entries stay). When the setup shipped a runtime, `shell` points the shell tool at the bundled
 /// bash (`work-runtime/mingit/usr/bin/bash.exe`), named in its description so the model writes bash
 /// syntax and knows `python` is available.
-fn merge_config(source: &Path, target: &Path, home: &str, shell: Option<&str>, log: &dyn Fn(&str)) -> Result<(), String> {
+fn merge_config(
+    source: &Path,
+    target: &Path,
+    legacy: Option<&Path>,
+    home: &str,
+    shell: Option<&str>,
+    log: &dyn Fn(&str),
+) -> Result<(), String> {
     let read = |path: &Path| -> Result<String, String> {
         std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
     };
@@ -155,6 +196,14 @@ fn merge_config(source: &Path, target: &Path, home: &str, shell: Option<&str>, l
             Err(e) => {
                 log(&format!("keeping existing {} as-is: {e}", target.display()));
                 return Ok(());
+            }
+        }
+    } else if let Some(legacy) = legacy {
+        match parse(&read(legacy)?) {
+            Ok(value) => value,
+            Err(e) => {
+                log(&format!("ignoring legacy {} as-is: {e}", legacy.display()));
+                serde_json::Value::Object(serde_json::Map::new())
             }
         }
     } else {
