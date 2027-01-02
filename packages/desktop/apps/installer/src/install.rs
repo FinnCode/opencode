@@ -12,6 +12,7 @@ use win_install::{DLL, EXE, InstallLocation, Product};
 
 mod config;
 mod engine;
+mod migrate;
 mod prestage;
 
 /// The app: a `.tar.zst` (or legacy `.zip`) of its install folder (see `build.rs`).
@@ -258,6 +259,7 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
     });
     let changed = changed?;
     location.finish(p, desktop_shortcut, log)?;
+    migrate::install(log);
     if let Err(e) = config::install(root, log) {
         log(&format!("bundled config not installed: {e}"));
     }
