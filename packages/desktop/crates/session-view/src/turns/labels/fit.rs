@@ -19,8 +19,9 @@ use crate::style::UI;
 pub(super) const TRIGGER_CHEVRON_W: f32 = 22.0;
 
 // Compile-time constants independent of `opencode_ui::readability::stamp()` and `device_scale()`
-// (`rune::text::measure` shapes at fixed `scale = 1.0`), so `rune::text::metrics_stamp()` is the
-// sole font/metrics invalidation input for cached label widths (bypassed when `None`).
+// (`rune::text::measure` shapes at fixed `scale = 1.0`), so the current locale's punctuation
+// plus `rune::text::metrics_stamp()` are the only inputs to cached label widths (bypassed when
+// `None`).
 const BADGE_PAD: f32 = 2.0 * crate::activity::BADGE_PX;
 const CHIP_FONT: TextStyle = UI.lh(crate::activity::BADGE_H);
 const MORE_CHIP_FONT: TextStyle = CHIP_FONT.features("\"tnum\"");
@@ -62,13 +63,26 @@ fn str_width_upper(s: &str) -> f32 {
         .sum()
 }
 
+fn verb_gap() -> f32 {
+    if opencode_i18n::punctuation::summary().verb.is_empty() { 0.0 } else { 6.0 }
+}
+
+fn chip_comma_gap() -> f32 {
+    if opencode_i18n::punctuation::spaced(opencode_i18n::punctuation::summary().clause) { 1.0 } else { 0.0 }
+}
+
+fn stamp() -> Option<MetricsStamp> {
+    let (a, b) = rune::text::metrics_stamp()?;
+    Some((a, b.wrapping_add(opencode_i18n::punctuation::stamp())))
+}
+
 pub(super) fn track_width_upper(a: &activity::Activity) -> f32 {
     let badge_pad = 2.0 * crate::activity::BADGE_PX;
     let len = a.cars.len();
     let mut w = 0.0f32;
     for (idx, car) in a.cars.iter().enumerate() {
         if !car.verb.is_empty() {
-            w += str_width_upper(&car.verb) + 6.0;
+            w += str_width_upper(&car.verb) + verb_gap();
         }
         for (i, ns) in car.chips.iter().enumerate() {
             w += str_width_upper(ns) + badge_pad + if i + 1 < car.chips.len() { 4.0 } else { 0.0 };
@@ -91,11 +105,9 @@ pub(super) fn track_width_upper(a: &activity::Activity) -> f32 {
 
 fn measure_clause_width(c: &Clause) -> f32 {
     if c.count.is_some() {
-        let num_end = c.text.find(char::is_whitespace).unwrap_or(c.text.len());
-        let num_str = &c.text[..num_end];
+        let (num_str, rest) = activity::split_count(&c.text);
         if num_str.parse::<usize>().is_ok() {
             let mut w = rune::text::measure(num_str, &[], TNUM_FONT, None).0;
-            let rest = &c.text[num_end..];
             if !rest.is_empty() {
                 w += rune::text::measure(rest, &[], UI, None).0;
             }
@@ -121,11 +133,13 @@ fn measure_separators(stamp: Option<MetricsStamp>) -> (f32, f32) {
     {
         return seps;
     }
-    let comma_w = rune::text::measure(", ", &[], UI, None).0;
-    let dot_w = rune::text::measure("\u{00b7}", &[], UI, None).0 + 12.0;
+    let sep = opencode_i18n::punctuation::summary();
+    let comma_w = rune::text::measure(sep.clause, &[], UI, None).0;
+    let dot_w = rune::text::measure(sep.group.trim(), &[], UI, None).0
+        + if opencode_i18n::punctuation::spaced(sep.group) { 12.0 } else { 0.0 };
     let seps = (comma_w, dot_w);
     if let Some(stamp) = stamp
-        && rune::text::metrics_stamp() == Some(stamp)
+        && self::stamp() == Some(stamp)
     {
         store_separators(stamp, seps);
     }
@@ -144,14 +158,14 @@ fn measure_plus(n: usize, kind: PlusKind) -> f32 {
     let Some(idx) = n.checked_sub(1).filter(|&idx| idx < PLUS_CACHE_LEN) else {
         return measure_raw();
     };
-    let Some(stamp) = rune::text::metrics_stamp() else {
+    let Some(stamp) = stamp() else {
         return measure_raw();
     };
     if let Some(width) = lookup_plus(stamp, idx, kind) {
         return width;
     }
     let width = measure_raw();
-    if !width.is_nan() && rune::text::metrics_stamp() == Some(stamp) {
+    if !width.is_nan() && self::stamp() == Some(stamp) {
         store_plus(stamp, idx, kind, width);
     }
     width
@@ -159,7 +173,7 @@ fn measure_plus(n: usize, kind: PlusKind) -> f32 {
 
 fn add_slice_width(mut w: f32, s: &CarSlice<'_>, mc: &MeasuredCar, track: &MeasuredTrack) -> f32 {
     if let Some(verb_w) = mc.verb_w {
-        w += verb_w + 6.0;
+        w += verb_w + verb_gap();
     }
     let pill_total = s.chips + usize::from(s.extra_chips > 0);
     let chips = track
@@ -173,7 +187,7 @@ fn add_slice_width(mut w: f32, s: &CarSlice<'_>, mc: &MeasuredCar, track: &Measu
         w += measure_plus(s.extra_chips, PlusKind::Chip) + BADGE_PAD;
     }
     if pill_total > 0 && s.clauses > 0 {
-        w += 1.0 + track.comma_w;
+        w += chip_comma_gap() + track.comma_w;
     }
     let clauses = track
         .clause_ws
@@ -243,7 +257,7 @@ fn build_measured_track(
 #[inline(never)]
 pub(super) fn measure_track(a: &activity::Activity, activity_hash: u64) -> Rc<MeasuredTrack> {
     let counts = activity_counts(a);
-    let Some(stamp) = rune::text::metrics_stamp() else {
+    let Some(stamp) = stamp() else {
         return Rc::new(build_measured_track(a, measure_separators(None), counts));
     };
     if let Some(hit) = lookup_track(stamp, a, activity_hash, counts) {
@@ -251,7 +265,7 @@ pub(super) fn measure_track(a: &activity::Activity, activity_hash: u64) -> Rc<Me
     }
     let seps = measure_separators(Some(stamp));
     let track = Rc::new(build_measured_track(a, seps, counts));
-    if rune::text::metrics_stamp() == Some(stamp) {
+    if self::stamp() == Some(stamp) {
         store_track(stamp, activity_hash, counts.text_bytes, Rc::clone(&track));
     }
     track
@@ -320,7 +334,7 @@ pub(super) fn fit_track_for_avail<'a>(
             continue;
         }
         let car_prefix_w = (if slices.is_empty() { 0.0 } else { dot_w })
-            + mc.verb_w.map_or(0.0, |verb_w| verb_w + 6.0);
+            + mc.verb_w.map_or(0.0, |verb_w| verb_w + verb_gap());
         let mut kept_chips = 0usize;
         let mut car_extra_chips = 0usize;
         let mut kept_clauses = 0usize;
@@ -375,7 +389,7 @@ pub(super) fn fit_track_for_avail<'a>(
                     + if kept_chips == 0 && kept_clauses == 0 {
                         car_prefix_w + cw
                     } else if kept_clauses == 0 {
-                        1.0 + comma_w + cw
+                        chip_comma_gap() + comma_w + cw
                     } else {
                         comma_w + cw
                     };

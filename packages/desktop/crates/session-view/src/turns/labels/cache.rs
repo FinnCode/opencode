@@ -1,9 +1,9 @@
 //! Bounded thread-local width cache for collapsed activity group labels ([`super::fit`]).
 //!
-//! Caches per-track measured widths (`verb`, `chip`, `clause`), separator widths (`", "` and
-//! `"\u{00b7}"`), and overflow suffix widths (`"+1"..="+99"`) behind a 32-slot, 32 KiB ring keyed
-//! by [`rune::text::metrics_stamp`], `hash_activity` (SipHash `DefaultHasher`), and exact track
-//! shape. Callers bypass caching when `metrics_stamp` is `None` or changes mid-call, and read/store
+//! Caches per-track measured widths (`verb`, `chip`, `clause`), locale separator widths (clause
+//! and group punctuation), and overflow suffix widths (`"+1"..="+99"`) behind a 32-slot, 32 KiB
+//! ring keyed by [`rune::text::metrics_stamp`] with the current punctuation, `hash_activity`
+//! (SipHash `DefaultHasher`), and exact track shape. Callers bypass caching when `metrics_stamp` is `None` or changes mid-call, and read/store
 //! outside [`rune::text::measure`] so no `RefCell` borrow is ever held across external calls.
 
 use std::cell::{Cell, RefCell};

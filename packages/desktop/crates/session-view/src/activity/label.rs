@@ -51,6 +51,10 @@ impl Activity {
     /// The whole label, as its button names it.
     /// Written into one pre-sized `String` (no intermediate head/tail `Vec`s or joins).
     pub fn text(&self) -> String {
+        let sep = opencode_i18n::punctuation::summary();
+        if sep.verb.is_empty() && !opencode_i18n::punctuation::spaced(sep.clause) {
+            return self.self_verbed_text(sep);
+        }
         let words = |v: &[String]| v.iter().map(|s| s.len() + 2).sum::<usize>();
         let chips = words(&self.chips) + words(&self.others) + words(&self.other_chips);
         let cap = self.verb.len() + self.main.len() + chips + self.other_chips_verb.as_ref().map_or(0, |v| v.len() + 1) + 6;
@@ -58,24 +62,115 @@ impl Activity {
         let verb = (!self.verb.is_empty()).then_some(self.verb.as_str());
         let main = (!self.main.is_empty()).then_some(self.main.as_str());
         let head = verb.into_iter().chain(self.chips.iter().map(String::as_str)).chain(main);
-        push_joined(&mut out, head, " ");
+        push_joined(&mut out, head, sep.verb);
         if self.others.is_empty() && self.other_chips.is_empty() {
             return out;
         }
-        out.push_str(" · ");
-        push_joined(&mut out, self.others.iter().map(String::as_str), ", ");
+        out.push_str(sep.group);
+        push_joined(&mut out, self.others.iter().map(String::as_str), sep.clause);
         if !self.other_chips.is_empty() {
             if !self.others.is_empty() {
-                out.push_str(", ");
+                out.push_str(sep.clause);
             }
             if let Some(v) = &self.other_chips_verb {
                 out.push_str(v);
-                out.push(' ');
+                out.push_str(sep.verb);
             }
             push_joined(&mut out, self.other_chips.iter().map(String::as_str), " ");
         }
         out
     }
+
+    /// Unspaced locales (Chinese) repeat each clause's own verb (`已编辑9个文件，已执行24条命令，
+    /// 已执行1次读取，已执行6次搜索，1个任务执行中`) instead of leading the group with one verb.
+    fn self_verbed_text(&self, sep: opencode_i18n::punctuation::Summary) -> String {
+        use opencode_i18n::t;
+        let edited = t!("ui.timeline.activity.edited");
+        let ran = t!("ui.timeline.activity.ran");
+        let used = t!("ui.timeline.activity.used");
+        let read = t!("rune.activity.read");
+        let clause_verb = |id: &str, main: bool| -> &'static str {
+            if id.starts_with("shell-") || (!main && id == "edit") {
+                return "";
+            }
+            if id.starts_with("edit") {
+                return edited;
+            }
+            if id == "command" || id == "search" || id == "web-search" {
+                return ran;
+            }
+            if id == "read" {
+                return if main { read } else { ran };
+            }
+            if id == "model-call" || id.starts_with("tool-") || id == "skill" || id == "page" {
+                return used;
+            }
+            ran
+        };
+        let mut out = String::with_capacity(self.main.len() + self.others.iter().map(|s| s.len() + 4).sum::<usize>() + 32);
+        let mut first = true;
+        let mut push_phrase = |out: &mut String, phrase: &str| {
+            if phrase.is_empty() {
+                return;
+            }
+            if !first {
+                out.push_str(sep.group);
+            }
+            first = false;
+            out.push_str(phrase);
+        };
+        let explore_main = self
+            .main_clauses
+            .first()
+            .is_some_and(|c| matches!(c.id.as_str(), "read" | "search" | "web-search" | "page" | "skill"));
+        if explore_main {
+            for c in &self.main_clauses {
+                let verb = clause_verb(&c.id, true);
+                let phrase = format!("{verb}{}{}", sep.verb, c.text);
+                push_phrase(&mut out, &phrase);
+            }
+        } else if !self.main.is_empty() || !self.verb.is_empty() || !self.chips.is_empty() {
+            let mut head = String::new();
+            head.push_str(&self.verb);
+            for chip in &self.chips {
+                head.push_str(sep.verb);
+                head.push_str(chip);
+            }
+            if !self.main.is_empty() {
+                if !self.verb.is_empty() || !self.chips.is_empty() {
+                    head.push_str(sep.verb);
+                }
+                head.push_str(&self.main);
+            }
+            push_phrase(&mut out, &head);
+        }
+        for c in &self.other_clauses {
+            let verb = clause_verb(&c.id, false);
+            let phrase = if verb.is_empty() {
+                c.text.clone()
+            } else {
+                format!("{verb}{}{}", sep.verb, c.text)
+            };
+            push_phrase(&mut out, &phrase);
+        }
+        if !self.other_chips.is_empty() {
+            let mut tail = String::new();
+            if let Some(v) = &self.other_chips_verb {
+                tail.push_str(v);
+                tail.push_str(sep.verb);
+            }
+            push_joined(&mut tail, self.other_chips.iter().map(String::as_str), " ");
+            push_phrase(&mut out, &tail);
+        }
+        out
+    }
+}
+
+/// Splits a counted clause into its leading count digits and the rest (`"9 files"` and
+/// `"9个文件"` both split after `"9"`), so the odometer digits work with or without a space.
+pub fn split_count(text: &str) -> (&str, &str) {
+    let end = text.find(|c: char| !c.is_ascii_digit()).unwrap_or(text.len());
+    text.split_at(end)
 }
 
 /// Appends `parts` to `out` separated by `sep` (`join` without the intermediate `Vec`/`String`).
@@ -353,10 +448,14 @@ fn shell_clause(b: &events::Bucket, text: String) -> Clause {
     clause(format!("shell-{:?}", b.verb), Some(b.count), text)
 }
 
-/// A shell bucket's own self-verbed car (`Started 1 shell`).
+/// A shell bucket's own self-verbed car (`Started 1 shell`, `1个任务执行中`). Running shells
+/// read by state (`startedShells`), the other verbs pair their own verb with the shell noun.
 fn shell_car(b: &events::Bucket) -> Car {
-    let text = opencode_i18n::plural!("ui.timeline.event.shells", b.count);
-    car(format!("shell-{:?}", b.verb), events::verb_word(b.verb), Vec::new(), vec![shell_clause(b, text)])
+    let (verb, text) = match b.verb {
+        Verb::Started | Verb::Updated => (String::new(), opencode_kit::model::capitalize(&events::launch_count(b.verb, b.count))),
+        _ => (events::verb_word(b.verb).to_owned(), opencode_i18n::plural!("ui.timeline.event.shells", b.count)),
+    };
+    car(format!("shell-{:?}", b.verb), &verb, Vec::new(), vec![shell_clause(b, text)])
 }
 
 /// The verb a mode names a group with.
@@ -437,9 +536,12 @@ pub fn activity_with_work<'s>(steps: &[Step<'s>], work: &[Event], script_steps: 
     let edits = |m: Mode| m == Mode::Edit && !counts.files.is_empty();
     let Some(mode) = PRIORITY.into_iter().find(|&m| edits(m) || (!(m == Mode::Edit && script_steps) && counts.has_mode(m))) else {
         let first = buckets.first()?;
-        let main = plural!("ui.timeline.event.shells", first.count);
+        let (verb, main) = match first.verb {
+            Verb::Started | Verb::Updated => (String::new(), events::launch_count(first.verb, first.count)),
+            _ => (events::verb_word(first.verb).to_owned(), plural!("ui.timeline.event.shells", first.count)),
+        };
         return Some(Activity {
-            verb: events::verb_word(first.verb).to_owned(),
+            verb,
             chips: Vec::new(),
             main_clauses: vec![shell_clause(first, main.clone())],
             main,
@@ -509,7 +611,7 @@ pub fn activity_with_work<'s>(steps: &[Step<'s>], work: &[Event], script_steps: 
         Mode::Explore => explore(true),
     };
     let mut main = String::with_capacity(main_clauses.iter().map(|c| c.text.len() + 2).sum());
-    push_joined(&mut main, main_clauses.iter().map(|c| c.text.as_str()), ", ");
+    push_joined(&mut main, main_clauses.iter().map(|c| c.text.as_str()), opencode_i18n::punctuation::summary().clause);
     let launched_clauses = buckets.iter().zip(&launched).map(|(b, text)| shell_clause(b, text.clone()));
     let other_clauses: Vec<Clause> = PRIORITY.into_iter().filter(|m| *m != mode).flat_map(others_of).chain(launched_clauses).collect();
     let others = other_clauses.iter().map(|c| c.text.clone()).collect();
@@ -541,4 +643,35 @@ pub fn activity_with_work<'s>(steps: &[Step<'s>], work: &[Event], script_steps: 
     }
     cars.extend(buckets.iter().map(shell_car));
     Some(Activity { verb: mode_verb(mode).to_owned(), chips, main, main_clauses, others, other_clauses, other_chips, other_chips_verb, cars })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chinese_summary_repeats_each_clause_verb() {
+        assert!(opencode_i18n::set_locale("zh"));
+        let clause = |id: &str, count: usize, text: &str| Clause { id: id.to_owned(), count: Some(count), text: text.to_owned() };
+        let activity = Activity {
+            verb: "已编辑".to_owned(),
+            chips: Vec::new(),
+            main: "9个文件".to_owned(),
+            main_clauses: vec![clause("edit", 9, "9个文件")],
+            others: vec!["24条命令".to_owned(), "1次读取".to_owned(), "6次搜索".to_owned(), "1个任务执行中".to_owned()],
+            other_clauses: vec![
+                clause("command", 24, "24条命令"),
+                clause("read", 1, "1次读取"),
+                clause("search", 6, "6次搜索"),
+                clause("shell-Started", 1, "1个任务执行中"),
+            ],
+            other_chips: Vec::new(),
+            other_chips_verb: None,
+            cars: Vec::new(),
+        };
+        assert_eq!(
+            activity.text(),
+            "已编辑9个文件，已执行24条命令，已执行1次读取，已执行6次搜索，1个任务执行中"
+        );
+    }
 }

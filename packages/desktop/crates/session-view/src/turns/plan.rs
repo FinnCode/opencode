@@ -46,7 +46,8 @@ impl Heading {
         // header, with `metadata.gkind`/`kind` as its `[kind] ` prefix; the activity label follows.
         if let Some(intent) = intent_label(steps) {
             let base_text = base.text();
-            let text = format!("{intent} · {base_text}");
+            let sep = opencode_i18n::punctuation::summary();
+            let text = format!("{intent}{}{base_text}", sep.verb);
             return Self::Used(Label {
                 count: None,
                 title: intent.into_boxed_str(),
@@ -71,7 +72,7 @@ impl Heading {
 
     pub(super) fn text(&self) -> String {
         match self {
-            Self::Activity { activity, script_failed: true } => format!("{} · {}", activity.text(), crate::activity::script_notice::outcome_label(Outcome::Error)),
+            Self::Activity { activity, script_failed: true } => format!("{}{}{}", activity.text(), opencode_i18n::punctuation::summary().group, crate::activity::script_notice::outcome_label(Outcome::Error)),
             Self::Activity { activity, .. } => activity.text(),
             Self::Notice(n) => n.text(),
             Self::Used(l) => l.text(),

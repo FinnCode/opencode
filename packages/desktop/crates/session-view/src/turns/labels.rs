@@ -39,7 +39,7 @@ const TAIL_FEATHER: f32 = 16.0;
 /// Fallback trailing linear fade when even the single first item of a summary (e.g. a very long
 /// edited filename in a narrow split column) exceeds the trigger width (`1.5 em` at 13 pt `UI`).
 const OVERFLOW_FADE: f32 = 19.5;
-/// Second line of a custom folded-group header: the activity label ("1 command", "已运行 1 条命令")
+/// Second line of a custom folded-group header: the activity label ("1 command", "已执行1条命令")
 /// under the intent, smaller and muted.
 const ACTIVITY_NOTE: TextStyle = TextStyle::new(11.0, 440.0).lh(15.0).tracking(-0.02);
 fn fit_track<'a, S: TimelineHost>(
@@ -75,6 +75,14 @@ fn more_chip(p: &Pal, count: usize) -> El {
     )
 }
 
+/// The locale's group separator (`·` with a 6 pt gap in spaced scripts, `，` as typed in
+/// Chinese), between summary cars and before an overflow `+N`.
+fn group_separator(p: &Pal) -> El {
+    let sep = opencode_i18n::punctuation::summary().group;
+    let gap = if opencode_i18n::punctuation::spaced(sep) { 6.0 } else { 0.0 };
+    text(sep.trim()).key("dot").px(gap).font(UI).color(p.muted)
+}
+
 use super::label_settle::{LabelMotion, hash_activity, hash_used_label, label_motion};
 
 fn render_clause(
@@ -86,8 +94,7 @@ fn render_clause(
     animate: bool,
 ) -> El {
     let (count_el, noun_text) = if let Some(count) = c.count {
-        let num_end = c.text.find(char::is_whitespace).unwrap_or(c.text.len());
-        let num_str = &c.text[..num_end];
+        let (num_str, rest) = activity::split_count(&c.text);
         if num_str.parse::<usize>().is_ok() {
             // Settled (!live) or reduced-motion groups render plain text instead of `RollingText`
             // so their digits carry no `advance_in` or per-digit `clip_fade_linear` layers and
@@ -106,7 +113,7 @@ fn render_clause(
                     crate::odometer::odometer(k, num_str.to_owned(), count as f64, UI, p.text)
                 })
             };
-            (Some(num), &c.text[num_end..])
+            (Some(num), rest)
         } else {
             (None, c.text.as_str())
         }
@@ -120,7 +127,7 @@ fn render_clause(
     }
 
     if comma {
-        r = r.child(text(", ").key("comma").font(UI).color(p.text));
+        r = r.child(text(opencode_i18n::punctuation::summary().clause).key("comma").font(UI).color(p.text));
     }
     if let Some(num) = count_el {
         r = r.child(num);
@@ -182,10 +189,11 @@ fn render_car(
     }
 
     if !car.verb.is_empty() {
+        let gap = if opencode_i18n::punctuation::summary().verb.is_empty() { 0.0 } else { 6.0 };
         r = r.child(
             text(car.verb.clone())
                 .key("verb")
-                .pr(6.0)
+                .pr(gap)
                 .font(UI)
                 .color(p.muted),
         );
@@ -201,7 +209,9 @@ fn render_car(
         r = r.child(more_chip(p, slice.extra_chips));
     }
     if pill_total > 0 && slice.clauses > 0 {
-        r = r.child(text(", ").key("chip-comma").pl(1.0).font(UI).color(p.muted));
+        let sep = opencode_i18n::punctuation::summary();
+        let pad = if opencode_i18n::punctuation::spaced(sep.clause) { 1.0 } else { 0.0 };
+        r = r.child(text(sep.clause).key("chip-comma").pl(pad).font(UI).color(p.muted));
     }
     for (idx, c) in car.clauses.iter().take(slice.clauses).enumerate() {
         r = r.child(render_clause(
@@ -214,7 +224,7 @@ fn render_car(
         ));
     }
     if trailing_dot {
-        r = r.child(text("\u{00b7}").key("dot").px(6.0).font(UI).color(p.muted));
+        r = r.child(group_separator(p));
     }
 
     if seen_before && animate {
@@ -298,7 +308,7 @@ fn build_activity_words(
                     row()
                         .key("more")
                         .center_y()
-                        .child(text("\u{00b7}").key("dot").px(6.0).font(UI).color(p.muted))
+                        .child(group_separator(p))
                         .child(
                             rune::el::text_fmt(format_args!("+{more}"))
                                 .key("count")

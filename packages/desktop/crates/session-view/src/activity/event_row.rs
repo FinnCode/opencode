@@ -192,7 +192,7 @@ fn build_grouped_words<'a>(
         let m = if all_failed { Mark::Failed } else { Mark::of_verb(b.verb) };
         let bucket_key = format_index_key(b"bucket-", k, &mut key_buf);
         let mut bucket = row().key(&*bucket_key).gap(6.0).center_y().shrink().min_w(0.0);
-        if k > 0 { bucket = bucket.child(text("\u{00b7}").key("sep").font(UI).color(p.muted)); }
+        if k > 0 { bucket = bucket.child(text(opencode_i18n::punctuation::summary().group.trim()).key("sep").font(UI).color(p.muted)); }
         let odo_suffix = format_index_key(b"-b", k, &mut key_buf);
         let detail_el = with_stack_key_parts(&["odo-ev-", session, "-", id_key, odo_suffix.as_ref()], |odo_key| {
             counted_detail(odo_key, &detail, b.count, p.text, animate)
@@ -230,12 +230,13 @@ fn build_grouped_words<'a>(
 type BucketPhrases = (Vec<(&'static str, String)>, Option<(String, bool)>, String);
 
 fn bucket_phrases(buckets: &[events::Bucket], failed: usize, total: usize) -> BucketPhrases {
-    const SEP: &str = " · ";
+    let sep = opencode_i18n::punctuation::summary();
+    let (group, verb_sep) = (sep.group, sep.verb);
     let mut parts = Vec::with_capacity(buckets.len());
     let mut cap = 0;
     for b in buckets {
         let (verb, detail) = (events::verb_word(b.verb), opencode_i18n::plural!("ui.timeline.event.shells", b.count));
-        cap += verb.len() + 1 + detail.len();
+        cap += verb.len() + verb_sep.len() + detail.len();
         parts.push((verb, detail));
     }
     let fail = (failed > 0).then(|| {
@@ -244,15 +245,15 @@ fn bucket_phrases(buckets: &[events::Bucket], failed: usize, total: usize) -> Bu
         (words, all)
     });
     let fail_len = fail.as_ref().map_or(0, |(w, _)| w.len());
-    let mut label = String::with_capacity(cap + fail_len + (parts.len() + usize::from(fail.is_some())).saturating_sub(1) * SEP.len());
+    let mut label = String::with_capacity(cap + fail_len + (parts.len() + usize::from(fail.is_some())).saturating_sub(1) * group.len());
     for (k, (verb, detail)) in parts.iter().enumerate() {
-        if k > 0 { label.push_str(SEP); }
+        if k > 0 { label.push_str(group); }
         label.push_str(verb);
-        label.push(' ');
+        label.push_str(verb_sep);
         label.push_str(detail);
     }
     if let Some((words, _)) = &fail {
-        if !parts.is_empty() { label.push_str(SEP); }
+        if !parts.is_empty() { label.push_str(group); }
         label.push_str(words);
     }
     (parts, fail, label)
@@ -714,7 +715,7 @@ fn subagent_said(status: &str, name: &str, title: &str, error: Option<&str>) -> 
         out.push_str(w);
     }
     if let Some(e) = err {
-        if !out.is_empty() { out.push_str(", "); }
+        if !out.is_empty() { out.push_str(opencode_i18n::punctuation::summary().clause); }
         out.push_str(e);
     }
     out
